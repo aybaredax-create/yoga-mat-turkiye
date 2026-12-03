@@ -1,0 +1,6 @@
+{
+  "name": "Yoga Mat Türkiye",
+  "description": "Yoga, Pilates, Fitness ve Wellness alanları için profesyonel ürün çözümleri, özel üretim, özel logo ve kurumsal toplu tedarik platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
