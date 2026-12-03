@@ -1,7 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, FileText, Search, Trash2, Upload, X } from 'lucide-react';
 import { CATALOG_PRODUCTS } from '../data/catalog';
 import { useApp } from '../context/AppContext';
+import {
+  formatLogoSize,
+  LOGO_ACCEPT_ATTR,
+  readAndValidateLogoFile,
+  type SelectedLogoFile,
+} from '../utils/logoUpload';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -151,6 +157,9 @@ export const QuoteRequestModal: React.FC = () => {
   const [customizationNotes, setCustomizationNotes] = useState('');
   const [projectChoice, setProjectChoice] = useState<string>('Kurumsal Proje ve Toplu Tedarik');
   const [notes, setNotes] = useState('');
+  const [logoFile, setLogoFile] = useState<SelectedLogoFile | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -200,6 +209,26 @@ export const QuoteRequestModal: React.FC = () => {
         ? 'Bireysel'
         : 'Kurumsal';
 
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setLogoError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const result = await readAndValidateLogoFile(file);
+    if (!result.ok) {
+      setLogoError(result.error);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+      return;
+    }
+    setLogoFile(result.file);
+    setLogoRequested(true);
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoFile(null);
+    setLogoError(null);
+    if (logoInputRef.current) logoInputRef.current.value = '';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -220,24 +249,44 @@ export const QuoteRequestModal: React.FC = () => {
           phone,
           email,
           items: itemsToSend,
-          logoRequested,
+          logoRequested: logoRequested || Boolean(logoFile),
+          customProductionRequested:
+            projectChoice === 'Özel Üretim ve Özel Logo' || Boolean(customizationNotes.trim()),
           customizationNotes: combinedCustomization,
           deliveryCountry,
           notes,
           requestType: mappedRequestType,
+          logoAttachment: logoFile
+            ? {
+                fileName: logoFile.fileName,
+                mimeType: logoFile.mimeType,
+                dataUrl: logoFile.dataUrl,
+              }
+            : null,
         }),
       });
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json() : null;
       if (res.ok) {
-        setSubmittedMsg(data.acknowledgement);
+        const msg =
+          data?.acknowledgement ||
+          'Teklif talebiniz başarıyla iletildi. En kısa sürede sizinle iletişime geçeceğiz.';
+        setSubmittedMsg(msg);
         clearCart();
+        handleRemoveLogo();
         if (user) await refreshDashboard();
-        showToast('Teklif talebiniz alındı.');
+        showToast(msg);
       } else {
-        setErrorMsg(data.error || 'Teklif talebi gönderilemedi.');
+        console.error('[QUOTE MODAL SUBMIT FAILED]', res.status, data);
+        setErrorMsg(
+          res.status === 400 && data?.error
+            ? data.error
+            : 'Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.'
+        );
       }
-    } catch {
-      setErrorMsg('Bağlantı hatası oluştu.');
+    } catch (err) {
+      console.error('[QUOTE MODAL SUBMIT ERROR]', err);
+      setErrorMsg('Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.');
     } finally {
       setLoading(false);
     }
@@ -410,6 +459,55 @@ export const QuoteRequestModal: React.FC = () => {
               />
               Özel logo / marka baskısı uygulanmasını istiyorum
             </label>
+
+            <div className="p-3 rounded-lg bg-white border border-[#1C1917]/15 space-y-2">
+              <div>
+                <p className="text-xs font-medium text-[#1C1917]">Logo Dosyanızı Yükleyin</p>
+                <p className="text-[11px] text-[#57534E] mt-0.5">
+                  Marka logonuzu yükleyerek özel logo baskısı talebinizi teklif formunuza ekleyebilirsiniz.
+                </p>
+              </div>
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept={LOGO_ACCEPT_ATTR}
+                onChange={handleLogoFileChange}
+                className="hidden"
+              />
+              {logoFile ? (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-[#FAF8F5] border border-[#1C1917]/10 text-xs">
+                  <span className="truncate font-medium text-[#1C1917]">
+                    {logoFile.fileName} ({formatLogoSize(logoFile.sizeBytes)})
+                  </span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="text-xs font-medium text-[#31254D] hover:underline cursor-pointer"
+                    >
+                      Değiştir
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemoveLogo}
+                      className="text-xs font-medium text-red-700 hover:underline cursor-pointer"
+                    >
+                      Kaldır
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => logoInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-[#1C1917]/15 bg-[#FAF8F5] hover:bg-[#F3EFEA] text-xs font-medium text-[#1C1917] cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#31254D]" />
+                  Logo Dosyası Seç (PNG, JPG, PDF, SVG · Maks. 3 MB)
+                </button>
+              )}
+              {logoError && <p className="text-xs text-red-700">{logoError}</p>}
+            </div>
 
             <div>
               <label className="text-xs font-medium block mb-1">Renk & Kişiselleştirme Notları</label>

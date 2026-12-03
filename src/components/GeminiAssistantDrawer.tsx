@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Brain, CheckCircle2, FileText, Send, X, Zap } from 'lucide-react';
+import { Brain, CheckCircle2, FileText, Send, Upload, X, Zap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CATALOG_PRODUCTS, CatalogProduct } from '../data/catalog';
+import { buildVerifiedPlixieReply } from '../utils/plixieAdvisor';
+import {
+  formatLogoSize,
+  LOGO_ACCEPT_ATTR,
+  readAndValidateLogoFile,
+  type SelectedLogoFile,
+} from '../utils/logoUpload';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -63,6 +70,9 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
   const [qCustomLogo, setQCustomLogo] = useState(false);
   const [qCustomProd, setQCustomProd] = useState(false);
   const [qNotes, setQNotes] = useState('');
+  const [qLogoFile, setQLogoFile] = useState<SelectedLogoFile | null>(null);
+  const [qLogoError, setQLogoError] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -105,21 +115,31 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
           mode,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(`Unexpected response type: ${res.status}`);
+      }
       const data = await res.json();
-      if (!res.ok) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'model', text: data.error || 'Şu anda yanıt oluşturulamadı. Lütfen tekrar deneyin.' },
-        ]);
+      if (!res.ok || !data?.reply) {
+        if (res.status === 400 && data?.error) {
+          setMessages((prev) => [...prev, { role: 'model', text: data.error }]);
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            { role: 'model', text: buildVerifiedPlixieReply(content), mode },
+          ]);
+        }
       } else {
         setMessages((prev) => [...prev, { role: 'model', text: data.reply, mode }]);
       }
-    } catch {
+    } catch (err) {
+      console.error('[PLIXIE CHAT FALLBACK]', err);
       setMessages((prev) => [
         ...prev,
         {
           role: 'model',
-          text: 'Şu anda kısa bir bağlantı aksaklığı oluştu. Tekrar mesaj gönderebilir veya yukarıdaki "Teklif Talebi" sekmesinden talebinizi iletebilirsiniz.',
+          text: buildVerifiedPlixieReply(content),
+          mode,
         },
       ]);
     } finally {
@@ -127,9 +147,30 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
     }
   };
 
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setQLogoError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const result = await readAndValidateLogoFile(file);
+    if (!result.ok) {
+      setQLogoError(result.error);
+      if (logoInputRef.current) logoInputRef.current.value = '';
+      return;
+    }
+    setQLogoFile(result.file);
+    setQCustomLogo(true);
+  };
+
+  const handleRemoveLogo = () => {
+    setQLogoFile(null);
+    setQLogoError(null);
+    if (logoInputRef.current) logoInputRef.current.value = '';
+  };
+
   const handlePlixieQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setQuoteError(null);
+    setQuoteSubmitted(false);
     setQuoteSending(true);
     const chosenProduct = CATALOG_PRODUCTS.find((p) => p.id === qProductId) || CATALOG_PRODUCTS[0];
     try {
@@ -146,35 +187,55 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
               productName: chosenProduct.name,
               quantity: Math.max(1, Number(qQuantity) || 1),
               color: chosenProduct.colors[0]?.name || 'Standart',
-              logo: qCustomLogo,
+              logo: qCustomLogo || Boolean(qLogoFile),
               customization: qCustomProd ? 'Özel üretim talebi' : undefined,
             },
           ],
-          logoRequested: qCustomLogo,
+          logoRequested: qCustomLogo || Boolean(qLogoFile),
+          customProductionRequested: qCustomProd,
           customizationNotes: qCustomProd ? 'Özel üretim talebi işaretlendi.' : '',
           deliveryCountry: 'Türkiye',
           notes: qNotes,
           requestType: qCompany.trim() ? 'Kurumsal' : 'Bireysel',
+          logoAttachment: qLogoFile
+            ? {
+                fileName: qLogoFile.fileName,
+                mimeType: qLogoFile.mimeType,
+                dataUrl: qLogoFile.dataUrl,
+              }
+            : null,
         }),
       });
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json() : null;
       if (!res.ok) {
-        setQuoteError(data.error || 'Teklif talebi gönderilemedi.');
+        console.error('[PLIXIE QUOTE SUBMIT FAILED]', res.status, data);
+        setQuoteError(
+          res.status === 400 && data?.error
+            ? data.error
+            : 'Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.'
+        );
         return;
       }
       setQuoteSubmitted(true);
       setQuoteFormOpen(false);
+      setQNotes('');
+      handleRemoveLogo();
       if (user) await refreshDashboard();
-      showToast('Teklif talebiniz kaydedildi.');
+      const successMsg =
+        data?.acknowledgement ||
+        'Teklif talebiniz başarıyla iletildi. En kısa sürede sizinle iletişime geçeceğiz.';
+      showToast(successMsg);
       setMessages((prev) => [
         ...prev,
         {
           role: 'model',
-          text: `Teşekkürler ${qName}, teklif talebiniz ${data.quote?.referenceCode || ''} referans koduyla ekibimize iletildi. Size en kısa sürede e-posta veya telefon üzerinden dönüş yapılacaktır. ✨`,
+          text: `${successMsg}${data?.quote?.referenceCode ? ` (Referans: ${data.quote.referenceCode})` : ''} ✨`,
         },
       ]);
-    } catch {
-      setQuoteError('Talep gönderilirken bir hata oluştu.');
+    } catch (err) {
+      console.error('[PLIXIE QUOTE SUBMIT ERROR]', err);
+      setQuoteError('Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.');
     } finally {
       setQuoteSending(false);
     }
@@ -324,7 +385,7 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
               {quoteSubmitted && (
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Teklif talebiniz başarıyla alındı.</span>
+                  <span>Teklif talebiniz başarıyla iletildi. En kısa sürede sizinle iletişime geçeceğiz.</span>
                 </div>
               )}
 
@@ -411,6 +472,60 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
                   />
                   <span>Özel logo isteği</span>
                 </label>
+
+                <div className="p-2.5 rounded-lg bg-white border border-[#1C1917]/15 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-[#1C1917]">Logo Dosyanızı Yükleyin</p>
+                      <p className="text-[11px] text-[#57534E] leading-snug mt-0.5">
+                        Marka logonuzu yükleyerek özel logo baskısı talebinizi teklif formunuza ekleyebilirsiniz.
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept={LOGO_ACCEPT_ATTR}
+                    onChange={handleLogoFileChange}
+                    className="hidden"
+                  />
+                  {qLogoFile ? (
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-[#FAF8F5] border border-[#1C1917]/10">
+                      <span className="truncate text-[11px] font-medium text-[#1C1917]">
+                        {qLogoFile.fileName} ({formatLogoSize(qLogoFile.sizeBytes)})
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => logoInputRef.current?.click()}
+                          className="text-[11px] font-medium text-[#31254D] hover:underline cursor-pointer"
+                        >
+                          Değiştir
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleRemoveLogo}
+                          className="text-[11px] font-medium text-red-700 hover:underline cursor-pointer"
+                        >
+                          Kaldır
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#1C1917]/15 bg-[#FAF8F5] hover:bg-[#F3EFEA] text-[11px] font-medium text-[#1C1917] cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-[#31254D]" />
+                      Logo Dosyası Seç (PNG, JPG, PDF, SVG · Maks. 3 MB)
+                    </button>
+                  )}
+                  {qLogoError && (
+                    <p className="text-[11px] text-red-700">{qLogoError}</p>
+                  )}
+                </div>
+
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"

@@ -6,11 +6,21 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { CATALOG_PRODUCTS, CATEGORIES } from './src/data/catalog.ts';
+import {
+  buildPlixieSystemInstruction,
+  buildVerifiedPlixieReply,
+} from './src/utils/plixieAdvisor.ts';
+import {
+  getMissingEmailEnvVars,
+  sendQuoteEmailNotification,
+  validateLogoAttachment,
+} from './src/server/quoteEmailService.ts';
 
 dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.cwd(), 'data');
+const QUOTE_LOGOS_DIR = path.join(DATA_DIR, 'quote-logos');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ISH_BILDIR_E_POSTA = (
@@ -95,6 +105,14 @@ interface PackageRecord {
   createdAt: string;
 }
 
+interface QuoteLogoMeta {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  token: string;
+  storedFileName: string;
+}
+
 interface QuoteRecord {
   id: string;
   referenceCode: string;
@@ -105,6 +123,8 @@ interface QuoteRecord {
   email: string;
   items: { productId: string; productName: string; quantity: number; color?: string; logo?: boolean; customization?: string }[];
   logoRequested: boolean;
+  customProductionRequested?: boolean;
+  logoAttachment?: QuoteLogoMeta | null;
   customizationNotes: string;
   deliveryCountry: string;
   notes: string;
@@ -364,15 +384,10 @@ function notifyBusiness(event: string, summary: string) {
   console.info(`[BUSINESS NOTIFICATION (${recipientReady ? 'backend-routed' : 'unconfigured'})] ${event}: ${summary}`);
 }
 
-const CATALOG_SUMMARY_FOR_AI = CATALOG_PRODUCTS.map((p) => {
-  const specs = [p.material, p.thickness, p.dimensions].filter(Boolean).join(', ');
-  return `- ${p.name} (/urun/${p.slug}) | Kategori: ${p.categoryLabel}${specs ? ` | Özellik: ${specs}` : ''} | ${p.features.join('; ')}`;
-}).join('\n');
-
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '3mb' }));
+  app.use(express.json({ limit: '10mb' }));
   app.use(extractAuth);
 
   const getRequestBaseUrl = (req: express.Request): string => {
@@ -822,65 +837,195 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Corporate & Package Quotes
-  app.post('/api/quotes', (req: AuthedRequest, res) => {
-    const {
-      name,
-      company = '',
-      phone,
-      email,
-      items = [],
-      logoRequested = false,
-      customizationNotes = '',
-      deliveryCountry = 'Türkiye',
-      notes = '',
-      requestType = 'Kurumsal',
-    } = req.body || {};
-
-    if (!name || !phone || !email || !Array.isArray(items) || items.length === 0) {
-      res.status(400).json({ error: 'Ad, telefon, e-posta ve en az bir ürün bilgisi gereklidir.' });
+  // Serve uploaded quote logos securely by random token
+  app.get('/api/quotes/logos/:token', (req, res) => {
+    const token = String(req.params.token || '').trim();
+    if (!/^[a-f0-9]{32}$/i.test(token)) {
+      res.status(404).json({ error: 'Logo dosyası bulunamadı.' });
       return;
     }
-
-    const normalizedType: QuoteRecord['requestType'] =
-      requestType === 'Paket' || requestType === 'Bireysel' ? requestType : 'Kurumsal';
-
     const store = readStore();
-    const referenceCode = `YMT-TKL-${Date.now().toString().slice(-6)}`;
-    const quote: QuoteRecord = {
-      id: crypto.randomUUID(),
-      referenceCode,
-      userId: req.userId || null,
-      name: String(name).trim().slice(0, 120),
-      company: String(company || '').trim().slice(0, 120),
-      phone: String(phone).trim().slice(0, 40),
-      email: String(email).trim().slice(0, 120),
-      items: items.slice(0, 45).map((i) => ({
+    const quote = store.quotes.find((q) => q.logoAttachment?.token === token);
+    const meta = quote?.logoAttachment;
+    if (!meta || !meta.storedFileName) {
+      res.status(404).json({ error: 'Logo dosyası bulunamadı.' });
+      return;
+    }
+    const resolved = path.resolve(QUOTE_LOGOS_DIR, meta.storedFileName);
+    if (!resolved.startsWith(QUOTE_LOGOS_DIR + path.sep) || !fs.existsSync(resolved)) {
+      res.status(404).json({ error: 'Logo dosyası bulunamadı.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (meta.mimeType === 'image/svg+xml') {
+      res.setHeader('Content-Security-Policy', 'sandbox');
+    }
+    res.setHeader('Content-Type', meta.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${meta.fileName.replace(/"/g, '')}"`);
+    res.sendFile(resolved);
+  });
+
+  // Corporate & Package Quotes
+  app.post('/api/quotes', async (req: AuthedRequest, res) => {
+    try {
+      const {
+        name,
+        company = '',
+        phone,
+        email,
+        items = [],
+        logoRequested = false,
+        customProductionRequested = false,
+        customizationNotes = '',
+        deliveryCountry = 'Türkiye',
+        notes = '',
+        requestType = 'Kurumsal',
+        logoAttachment = null,
+      } = req.body || {};
+
+      const cleanName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
+      const cleanPhone = typeof phone === 'string' ? phone.trim().slice(0, 40) : '';
+      const cleanEmail = typeof email === 'string' ? email.trim().slice(0, 120) : '';
+
+      if (!cleanName || !cleanPhone || !cleanEmail || !Array.isArray(items) || items.length === 0) {
+        res.status(400).json({ error: 'Ad soyad, telefon, e-posta ve en az bir ürün bilgisi gereklidir.' });
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi girin.' });
+        return;
+      }
+
+      const logoValidation = validateLogoAttachment(logoAttachment);
+      if (!logoValidation.ok) {
+        res.status(400).json({ error: logoValidation.error || 'Logo dosyası doğrulanamadı.' });
+        return;
+      }
+
+      const normalizedType: QuoteRecord['requestType'] =
+        requestType === 'Paket' || requestType === 'Bireysel' ? requestType : 'Kurumsal';
+
+      const store = readStore();
+      const referenceCode = `YMT-TKL-${Date.now().toString().slice(-6)}`;
+
+      let savedLogoMeta: QuoteLogoMeta | null = null;
+      let logoDownloadUrl: string | null = null;
+
+      if (logoValidation.attachment) {
+        const token = crypto.randomBytes(16).toString('hex');
+        const storedFileName = `${token}${logoValidation.attachment.extension}`;
+        fs.mkdirSync(QUOTE_LOGOS_DIR, { recursive: true });
+        const destPath = path.resolve(QUOTE_LOGOS_DIR, storedFileName);
+        if (!destPath.startsWith(QUOTE_LOGOS_DIR + path.sep)) {
+          res.status(500).json({ error: 'Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.' });
+          return;
+        }
+        fs.writeFileSync(destPath, logoValidation.attachment.buffer);
+        savedLogoMeta = {
+          fileName: logoValidation.attachment.safeFileName,
+          mimeType: logoValidation.attachment.mimeType,
+          sizeBytes: logoValidation.attachment.sizeBytes,
+          token,
+          storedFileName,
+        };
+        const baseUrl = getRequestBaseUrl(req);
+        logoDownloadUrl = baseUrl
+          ? `${baseUrl}/api/quotes/logos/${token}`
+          : `/api/quotes/logos/${token}`;
+      }
+
+      const cleanItems = items.slice(0, 45).map((i) => ({
         productId: String(i.productId || ''),
         productName: String(i.productName || ''),
         quantity: Math.max(1, Number(i.quantity) || 1),
         color: typeof i.color === 'string' ? i.color : undefined,
         logo: Boolean(i.logo),
         customization: typeof i.customization === 'string' ? i.customization.slice(0, 200) : undefined,
-      })),
-      logoRequested: Boolean(logoRequested),
-      customizationNotes: String(customizationNotes || '').slice(0, 600),
-      deliveryCountry: String(deliveryCountry || 'Türkiye').slice(0, 80),
-      notes: String(notes || '').slice(0, 1000),
-      requestType: normalizedType,
-      status: 'Talep Alındı',
-      createdAt: new Date().toISOString(),
-    };
+      }));
 
-    store.quotes.unshift(quote);
-    writeStore(store);
+      const effectiveCustomLogo = Boolean(logoRequested || savedLogoMeta);
+      const effectiveCustomProd = Boolean(
+        customProductionRequested ||
+          String(customizationNotes || '').trim() ||
+          cleanItems.some((i) => Boolean(i.customization))
+      );
 
-    notifyBusiness('Yeni Teklif Talebi', `${referenceCode} | ${quote.name} (${quote.company || 'Bireysel'}) | ${quote.items.length} kalem`);
+      const quote: QuoteRecord = {
+        id: crypto.randomUUID(),
+        referenceCode,
+        userId: req.userId || null,
+        name: cleanName,
+        company: String(company || '').trim().slice(0, 120),
+        phone: cleanPhone,
+        email: cleanEmail,
+        items: cleanItems,
+        logoRequested: effectiveCustomLogo,
+        customProductionRequested: effectiveCustomProd,
+        logoAttachment: savedLogoMeta,
+        customizationNotes: String(customizationNotes || '').slice(0, 600),
+        deliveryCountry: String(deliveryCountry || 'Türkiye').slice(0, 80),
+        notes: String(notes || '').slice(0, 1000),
+        requestType: normalizedType,
+        status: 'Talep Alındı',
+        createdAt: new Date().toISOString(),
+      };
 
-    res.status(201).json({
-      quote,
-      acknowledgement: `Teklif talebiniz (${referenceCode}) alındı. Talebiniz incelenip size e-posta veya WhatsApp üzerinden dönüş yapılacaktır.`,
-    });
+      const delivery = await sendQuoteEmailNotification({
+        referenceCode: quote.referenceCode,
+        name: quote.name,
+        company: quote.company,
+        email: quote.email,
+        phone: quote.phone,
+        items: quote.items,
+        logoRequested: quote.logoRequested,
+        customProductionRequested: effectiveCustomProd,
+        customizationNotes: quote.customizationNotes,
+        deliveryCountry: quote.deliveryCountry,
+        notes: quote.notes,
+        requestType: quote.requestType,
+        createdAt: quote.createdAt,
+        logoAttachment: logoValidation.attachment,
+        logoDownloadUrl,
+      });
+
+      if (!delivery.delivered && delivery.channel !== 'none') {
+        console.error('[QUOTE DELIVERY FAILED]', referenceCode, delivery.channel, delivery.error);
+        res.status(502).json({
+          error: 'Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.',
+        });
+        return;
+      }
+
+      store.quotes.unshift(quote);
+      writeStore(store);
+
+      const missingEnv = getMissingEmailEnvVars();
+      if (!delivery.delivered && missingEnv.length > 0) {
+        console.warn(
+          `[QUOTE SAVED WITHOUT LIVE EMAIL DISPATCH] Ref=${referenceCode} | Eksik ortam değişkenleri: ${missingEnv.join(', ')}`
+        );
+      }
+
+      res.status(201).json({
+        quote: {
+          ...quote,
+          logoAttachment: savedLogoMeta
+            ? {
+                fileName: savedLogoMeta.fileName,
+                mimeType: savedLogoMeta.mimeType,
+                sizeBytes: savedLogoMeta.sizeBytes,
+              }
+            : null,
+        },
+        acknowledgement: 'Teklif talebiniz başarıyla iletildi. En kısa sürede sizinle iletişime geçeceğiz.',
+      });
+    } catch (err) {
+      console.error('[POST /api/quotes ERROR]', err);
+      res.status(500).json({
+        error: 'Talebiniz şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.',
+      });
+    }
   });
 
   // Product Sourcing ("Aradığın Ürünü Bulalım")
@@ -1011,108 +1156,7 @@ async function startServer() {
     res.status(201).json({ review });
   });
 
-function buildVerifiedPlixieFallback(userMessage: string): string {
-  const q = userMessage.toLocaleLowerCase('tr-TR').trim();
-  const tokens = q
-    .replace(/[?!.,;:()]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length >= 2);
-
-  const asksUnverifiedMetric =
-    /(fiyat|ücret|kaç\s*tl|kaç\s*lira|stok|teslim|kaç\s*gün|süre|kapasite|minimum|moq|iskonto|indirim)/i.test(
-      q
-    );
-
-  // Score products from the verified 42-item catalog
-  const scored = CATALOG_PRODUCTS.map((p) => {
-    const hay = [
-      p.name,
-      p.categoryLabel,
-      p.subcategory,
-      p.description,
-      p.material || '',
-      p.thickness || '',
-      p.dimensions || '',
-      ...p.features,
-      ...p.colors.map((c) => c.name),
-    ]
-      .join(' ')
-      .toLocaleLowerCase('tr-TR');
-
-    let score = 0;
-    for (const tok of tokens) {
-      if (p.name.toLocaleLowerCase('tr-TR').includes(tok)) score += 4;
-      else if (hay.includes(tok)) score += 1.5;
-    }
-    if (q.includes('pilates') && p.category === 'pilates-matlari-ve-ekipmanlari') score += 2;
-    if (q.includes('yoga') && p.category === 'yoga-matlari') score += 1.5;
-    if ((q.includes('bant') || q.includes('glute')) && p.category === 'direnc-bantlari') score += 2;
-    if ((q.includes('masaj') || q.includes('rulo') || q.includes('topu')) && p.category === 'masaj-ve-recovery') score += 2;
-    if ((q.includes('dambıl') || q.includes('ağırlık') || q.includes('denge')) && p.category === 'agirlik-ve-denge') score += 2;
-    if ((q.includes('çanta') || q.includes('kemer') || q.includes('çorap')) && p.category === 'tasima-ve-aksesuar') score += 2;
-    return { product: p, score };
-  })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  const topMatches = scored.slice(0, 3).map((x) => x.product);
-  const parts: string[] = [];
-
-  if (asksUnverifiedMetric) {
-    parts.push(
-      'Bu bilgi için teklif ekibimizden doğrulama alabilirim. Üst sağdaki "Teklif Talebi" formunu doldurarak ürün ve adet detaylarınızı iletebilirsiniz.'
-    );
-  }
-
-  if (
-    /(katalog\s*dışı|bulabilir|reformer|cadillac|var\s*mı\s*acaba|ekstra\s*ürün)/i.test(q) &&
-    topMatches.length === 0
-  ) {
-    parts.push(
-      'Aradığınız ürün resmi kataloğumuzda yer almıyorsa, sayfadaki "Aradığınız Ürünü Bulalım" talep formunu kullanarak ürün adını, görselini veya bağlantısını paylaşabilirsiniz; ekibimiz sizin için tedarik seçeneklerini araştıracaktır.'
-    );
-  }
-
-  if (/(otel|stüdyo|spa|kurumsal|toplu|toptan|özel\s*logo|özel\s*üretim|paket)/i.test(q)) {
-    const corpPicks =
-      topMatches.length > 0
-        ? topMatches
-        : CATALOG_PRODUCTS.filter((p) =>
-            ['ozel-logolu-yoga-mat', 'profesyonel-kaymaz-yoga-mat', 'pilates-ring', 'kumas-kalca-bandi'].includes(
-              p.slug
-            )
-          );
-    parts.push(
-      `Stüdyo, otel, spa ve kurumsal projeleriniz için özel logo, özel üretim ve toplu tedarik çözümlerimiz mevcuttur. Kataloğumuzdan öne çıkan seçenekler:\n` +
-        corpPicks
-          .map((p) => {
-            const specs = [p.material, p.thickness, p.dimensions].filter(Boolean).join(', ');
-            return `- ${p.name} (/urun/${p.slug})${specs ? ` — ${specs}` : ''}`;
-          })
-          .join('\n') +
-        `\n\nDilerseniz sayfadaki "Kendi Paketini Oluştur" alanından setinizi kurabilir veya buradaki "Teklif Talebi" butonundan talebinizi hemen iletebilirsiniz.`
-    );
-  } else if (topMatches.length > 0) {
-    parts.push(
-      `Resmi kataloğumuzdaki ilgili ürünler:\n` +
-        topMatches
-          .map((p) => {
-            const specs = [p.material, p.thickness, p.dimensions].filter(Boolean).join(', ');
-            const colors = p.colors.map((c) => c.name).join(', ');
-            return `- ${p.name} (/urun/${p.slug})\n  ${p.description}${specs ? `\n  Özellikler: ${specs}` : ''}${colors ? `\n  Renkler: ${colors}` : ''}`;
-          })
-          .join('\n\n')
-    );
-  } else if (!asksUnverifiedMetric) {
-    parts.push(
-      'Yoga Mat Türkiye kataloğunda yoga matları (doğal taşlı, kaymaz kauçuk, TPE, PVC, NBR, mantar, süet, katlanabilir, özel logolu), pilates ekipmanları (pilates ring, mat, mini top, 55-75 cm top), direnç bantları, ağırlık-denge ve masaj-recovery ürünleri bulunmaktadır.\n\nKullanım alanınızı (stüdyo, otel veya bireysel) ya da aradığınız ürünü paylaşırsanız size uygun seçenekleri hemen listeleyebilirim. ✨'
-    );
-  }
-
-  return parts.join('\n\n');
-}
-
-  // Multi-turn Plixie AI Assistant (Sanitized user/model alternation + fallback)
+  // Multi-turn Plixie AI Assistant (Sanitized user/model alternation + verified catalog fallback)
   app.post('/api/ai/chat', async (req, res) => {
     try {
       const { message, history = [], mode = 'standard' } = req.body || {};
@@ -1123,23 +1167,14 @@ function buildVerifiedPlixieFallback(userMessage: string): string {
 
       if (!ai || !process.env.GEMINI_API_KEY) {
         res.json({
-          reply: buildVerifiedPlixieFallback(message),
+          reply: buildVerifiedPlixieReply(message),
           model: 'catalog-verified',
           mode,
         });
         return;
       }
 
-      const systemInstruction = `Sen YOGA MAT TÜRKİYE By Eda markasının ürün danışmanı Plixie'sin.
-Görevin:
-1. Yalnızca aşağıdaki resmi YOGA MAT TÜRKİYE kataloğundaki doğrulanmış ürünleri, malzemeleri, ölçüleri, renkleri ve kullanım alanlarını referans alarak stüdyolara, otellere, spa merkezlerine, kurumsal projelere ve bireysel kullanıcılara yardımcı olmak.
-2. "B2B" veya "Yapay Zeka" ifadelerini ASLA kullanma. Bunun yerine "Kurumsal Tedarik Çözümleri", "Özel Üretim ve Özel Logo", "Toplu Tedarik Çözümleri" ve "Ürün Danışmanı" ifadelerini kullan.
-3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Katalogda olmayan veya teyit gerektiren bir sayı/fiyat sorulursa tam olarak şu cümleyi söyle: "Bu bilgi için teklif ekibimizden doğrulama alabilirim." ve kullanıcının penceredeki "Teklif Talebi" formunu doldurabileceğini belirt.
-4. Müşteri katalogda olmayan bir ürün arıyorsa, "Aradığınız Ürünü Bulalım" talep formu üzerinden ürün adı, görseli veya linki paylaşabileceğini ve ekibimizin araştırma yapacağını anlat.
-5. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urun/slug) öner.
-
-RESMİ KATALOG ÜRÜNLERİ (${CATALOG_PRODUCTS.length} Ürün):
-${CATALOG_SUMMARY_FOR_AI}`;
+      const systemInstruction = buildPlixieSystemInstruction();
 
       const rawHistory = Array.isArray(history)
         ? history
@@ -1200,12 +1235,12 @@ ${CATALOG_SUMMARY_FOR_AI}`;
             throw primaryErr;
           }
         }
-        const reply = result.text || buildVerifiedPlixieFallback(message);
+        const reply = result.text || buildVerifiedPlixieReply(message);
         res.json({ reply, model: usedModel, mode });
       } catch (apiErr) {
         console.warn('Gemini fallback activated:', apiErr instanceof Error ? apiErr.message : apiErr);
         res.json({
-          reply: buildVerifiedPlixieFallback(message),
+          reply: buildVerifiedPlixieReply(message),
           model: 'catalog-verified',
           mode,
         });
