@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, FileText, Search, Trash2, Upload, X } from 'lucide-react';
+import { CheckCircle2, FileText, MessageCircle, Search, Trash2, Upload, X } from 'lucide-react';
 import { CATALOG_PRODUCTS } from '../data/catalog';
 import { useApp } from '../context/AppContext';
 import {
@@ -8,6 +8,7 @@ import {
   readAndValidateLogoFile,
   type SelectedLogoFile,
 } from '../utils/logoUpload';
+import { buildCartOrderMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
 export const CartDrawer: React.FC = () => {
   const {
@@ -22,16 +23,16 @@ export const CartDrawer: React.FC = () => {
   if (!cartDrawerOpen) return null;
   const productMap = new Map(CATALOG_PRODUCTS.map((p) => [p.id, p]));
 
-  const whatsappSummary = encodeURIComponent(
-    `Merhaba Yoga Mat Türkiye, sepetimdeki ürünler için teklif almak istiyorum:\n` +
-      cart
-        .map((c) => {
-          const p = productMap.get(c.productId);
-          const shapeText =
-            c.endShape === 'oval' ? ', Oval Uçlu' : c.endShape === 'rect' ? ', Dikdörtgen' : '';
-          return `- ${c.quantity} adet ${p?.name || c.productId} (${c.color}${shapeText}${c.customLogo ? ', Özel Logo' : ''})`;
-        })
-        .join('\n')
+  const whatsappUrl = buildWhatsAppUrl(
+    buildCartOrderMessage(
+      cart.map((c) => ({
+        productName: productMap.get(c.productId)?.name || c.productId,
+        quantity: c.quantity,
+        color: c.color,
+        endShape: c.endShape,
+        customLogo: c.customLogo,
+      }))
+    )
   );
 
   return (
@@ -109,24 +110,25 @@ export const CartDrawer: React.FC = () => {
 
         {cart.length > 0 && (
           <div className="p-5 bg-white border-t border-[#1C1917]/10 space-y-2.5">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold rounded-lg transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp’tan Sipariş Ver
+            </a>
             <button
               type="button"
               onClick={() => {
                 setCartDrawerOpen(false);
                 setQuoteModalOpen(true);
               }}
-              className="w-full py-3 bg-[#31254D] hover:bg-[#23193B] text-white text-sm font-medium rounded-lg cursor-pointer"
+              className="w-full py-2.5 text-center border border-[#1C1917]/15 text-xs font-medium text-[#1C1917] hover:bg-[#F3EFEA] rounded-lg cursor-pointer"
             >
-              Teklif Talebi Oluştur
+              Teklif Formu Oluştur
             </button>
-            <a
-              href={`https://wa.me/905439396916?text=${whatsappSummary}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full py-2.5 text-center border border-[#1C1917]/15 text-xs font-medium text-[#1C1917] hover:bg-[#F3EFEA] rounded-lg"
-            >
-              WhatsApp ile Hızlı İletişim
-            </a>
           </div>
         )}
       </div>

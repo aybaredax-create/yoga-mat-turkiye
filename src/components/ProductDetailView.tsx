@@ -4,8 +4,8 @@ import {
   Box,
   Camera,
   Check,
-  FileText,
   Heart,
+  MessageCircle,
   PackagePlus,
   ShoppingBag,
   Star,
@@ -17,6 +17,11 @@ import { Product3DViewer } from './Product3DViewer';
 import { ProductCard } from './ProductCard';
 import { ProductPosterImage } from './ProductPosterImage';
 import { applyProductSeo } from '../utils/seo';
+import {
+  buildCorporateQuoteMessage,
+  buildProductOrderMessage,
+  buildWhatsAppUrl,
+} from '../utils/whatsapp';
 
 interface ReviewItem {
   id: string;
@@ -50,7 +55,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     toggleFavorite,
     addToCart,
     setAuthModalOpen,
-    setQuoteModalOpen,
     apiFetch,
     showToast,
     refreshDashboard,
@@ -432,56 +436,74 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             </label>
 
             {/* Quantity & Primary Actions */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center border border-[#1C1917]/15 rounded-lg bg-white">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center border border-[#1C1917]/15 rounded-lg bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="px-3 py-2.5 text-sm font-medium hover:bg-[#F3EFEA] cursor-pointer"
+                    aria-label="Adet Azalt"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-14 text-center text-sm font-mono tabular-nums focus:outline-none"
+                    aria-label="Adet"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="px-3 py-2.5 text-sm font-medium hover:bg-[#F3EFEA] cursor-pointer"
+                    aria-label="Adet Artır"
+                  >
+                    +
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="px-3 py-2.5 text-sm font-medium hover:bg-[#F3EFEA] cursor-pointer"
-                  aria-label="Adet Azalt"
+                  onClick={() => addToCart(product, quantity, activeColorName, customLogo, activeShapeParam)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 bg-[#31254D] hover:bg-[#23193B] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
                 >
-                  −
-                </button>
-                <input
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-14 text-center text-sm font-mono tabular-nums focus:outline-none"
-                  aria-label="Adet"
-                />
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="px-3 py-2.5 text-sm font-medium hover:bg-[#F3EFEA] cursor-pointer"
-                  aria-label="Adet Artır"
-                >
-                  +
+                  <ShoppingBag className="w-4 h-4" />
+                  Sepete Ekle
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => addToCart(product, quantity, activeColorName, customLogo, activeShapeParam)}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-5 bg-[#31254D] hover:bg-[#23193B] text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+              <a
+                href={buildWhatsAppUrl(
+                  buildProductOrderMessage({
+                    productName: product.name,
+                    quantity,
+                    color: activeColorName,
+                    endShape: activeShapeParam,
+                    customLogo,
+                  })
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-[#166534] hover:bg-[#14532D] text-white text-sm font-semibold rounded-lg transition-colors"
               >
-                <ShoppingBag className="w-4 h-4" />
-                Sepete Ekle
-              </button>
+                <MessageCircle className="w-4 h-4" />
+                WhatsApp’tan Sipariş Ver
+              </a>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  addToCart(product, quantity, activeColorName, customLogo, activeShapeParam);
-                  setQuoteModalOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#1C1917]/15 rounded-lg text-xs font-medium text-[#1C1917] hover:bg-[#ECEAF3] transition-colors cursor-pointer"
+              <a
+                href={buildWhatsAppUrl(buildCorporateQuoteMessage(product.name, quantity))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#1C1917]/15 rounded-lg text-xs font-medium text-[#1C1917] hover:bg-[#ECEAF3] transition-colors"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#166534]" />
                 Kurumsal Teklif Al
-              </button>
+              </a>
 
               <button
                 type="button"

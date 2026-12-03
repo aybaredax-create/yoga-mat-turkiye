@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Check, Heart, Plus } from 'lucide-react';
+import { Check, Heart, MessageCircle, Plus } from 'lucide-react';
 import { CatalogProduct, MatEndShape } from '../data/catalog';
 import { useApp } from '../context/AppContext';
 import { ProductPosterImage } from './ProductPosterImage';
+import { buildProductOrderMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface ProductCardProps {
   product: CatalogProduct;
@@ -19,6 +20,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const { favorites, toggleFavorite, addToCart } = useApp();
   const [selectedColor, setSelectedColor] = useState(product.colors[0]?.hex || '#31254D');
   const [endShape, setEndShape] = useState<MatEndShape>('rect');
+  const [quantity, setQuantity] = useState(1);
   const [imgError, setImgError] = useState(false);
   const [popping, setPopping] = useState(false);
 
@@ -42,6 +44,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const keyHighlights = product.features.slice(0, compact ? 2 : 3);
   const activeShapeParam = product.supportsOvalEnds ? endShape : undefined;
+  const whatsappOrderUrl = buildWhatsAppUrl(
+    buildProductOrderMessage({
+      productName: product.name,
+      quantity,
+      color: activeColorName,
+      endShape: activeShapeParam,
+    })
+  );
 
   return (
     <article className="group bg-white border border-[#1C1917]/8 rounded-xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -171,45 +181,92 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         <div
-          className={`border-t border-[#1C1917]/8 flex items-center justify-between gap-1.5 ${
-            compact ? 'pt-2 flex-wrap' : 'pt-3 gap-2'
+          className={`border-t border-[#1C1917]/8 space-y-2 ${
+            compact ? 'pt-2' : 'pt-3'
           }`}
         >
-          <div className="flex items-center gap-1.5 min-w-0">
-            {product.colors.slice(0, compact ? 3 : 4).map((c) => (
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {product.colors.slice(0, compact ? 3 : 4).map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  title={c.name}
+                  onClick={() => setSelectedColor(c.hex)}
+                  aria-label={c.name}
+                  className={`rounded-full border cursor-pointer transition-transform shrink-0 ${
+                    compact ? 'w-3.5 h-3.5' : 'w-4 h-4'
+                  } ${
+                    selectedColor.toLowerCase() === c.hex.toLowerCase()
+                      ? 'scale-110 ring-1 ring-[#31254D] ring-offset-1 border-white'
+                      : 'border-[#1C1917]/20'
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+              {!compact && (
+                <span className="ml-1 text-[11px] text-[#57534E] font-mono tabular-nums truncate">
+                  {activeColorName}
+                </span>
+              )}
+            </div>
+
+            <div className="inline-flex items-center border border-[#1C1917]/15 rounded-md bg-[#FAF8F5] shrink-0">
               <button
-                key={c.name}
                 type="button"
-                title={c.name}
-                onClick={() => setSelectedColor(c.hex)}
-                aria-label={c.name}
-                className={`rounded-full border cursor-pointer transition-transform shrink-0 ${
-                  compact ? 'w-3.5 h-3.5' : 'w-4 h-4'
-                } ${
-                  selectedColor.toLowerCase() === c.hex.toLowerCase()
-                    ? 'scale-110 ring-1 ring-[#31254D] ring-offset-1 border-white'
-                    : 'border-[#1C1917]/20'
-                }`}
-                style={{ backgroundColor: c.hex }}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className={compact ? 'px-1.5 py-0.5 text-[11px] hover:bg-[#EFE9E1] cursor-pointer' : 'px-2 py-0.5 text-xs hover:bg-[#EFE9E1] cursor-pointer'}
+                aria-label={`${product.name} adedini azalt`}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                min={1}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                className={
+                  compact
+                    ? 'w-7 text-center text-[11px] font-mono tabular-nums bg-transparent focus:outline-none'
+                    : 'w-9 text-center text-xs font-mono tabular-nums bg-transparent focus:outline-none'
+                }
+                aria-label={`${product.name} adet`}
               />
-            ))}
-            {!compact && (
-              <span className="ml-1 text-[11px] text-[#57534E] font-mono tabular-nums truncate">
-                {activeColorName}
-              </span>
-            )}
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => q + 1)}
+                className={compact ? 'px-1.5 py-0.5 text-[11px] hover:bg-[#EFE9E1] cursor-pointer' : 'px-2 py-0.5 text-xs hover:bg-[#EFE9E1] cursor-pointer'}
+                aria-label={`${product.name} adedini artır`}
+              >
+                +
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => addToCart(product, 1, activeColorName, false, activeShapeParam)}
-            className={`inline-flex items-center justify-center gap-1 font-medium text-[#31254D] bg-[#ECEAF3] hover:bg-[#31254D] hover:text-white rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              compact ? 'px-2 py-1 text-[11px] w-full sm:w-auto mt-1 sm:mt-0' : 'px-3 py-1.5 text-xs'
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Sepete Ekle</span>
-          </button>
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => addToCart(product, quantity, activeColorName, false, activeShapeParam)}
+              className={`w-full inline-flex items-center justify-center gap-1 font-medium text-[#31254D] bg-[#ECEAF3] hover:bg-[#31254D] hover:text-white rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                compact ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
+              }`}
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Sepete Ekle</span>
+            </button>
+
+            <a
+              href={whatsappOrderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`w-full inline-flex items-center justify-center gap-1.5 font-semibold text-white bg-[#166534] hover:bg-[#14532D] rounded-lg transition-colors whitespace-nowrap ${
+                compact ? 'px-2 py-1.5 text-[10.5px]' : 'px-3 py-2 text-xs'
+              }`}
+            >
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>WhatsApp’tan Sipariş Ver</span>
+            </a>
+          </div>
         </div>
       </div>
     </article>

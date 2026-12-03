@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Brain, CheckCircle2, FileText, Send, Upload, X, Zap } from 'lucide-react';
+import { Brain, CheckCircle2, FileText, MessageCircle, Send, Upload, X, Zap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CATALOG_PRODUCTS, CatalogProduct } from '../data/catalog';
-import { buildVerifiedPlixieReply } from '../utils/plixieAdvisor';
+import {
+  buildVerifiedPlixieReply,
+  EDA_FOUNDER_ANSWER,
+  isFounderQuestion,
+} from '../utils/plixieAdvisor';
 import {
   formatLogoSize,
   LOGO_ACCEPT_ATTR,
   readAndValidateLogoFile,
   type SelectedLogoFile,
 } from '../utils/logoUpload';
+import { buildPlixieWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -104,6 +109,15 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
     setMessages((prev) => [...prev, { role: 'user', text: content, mode }]);
     if (!textToSend) setInput('');
     setLoading(true);
+
+    if (isFounderQuestion(content)) {
+      setMessages((prev) => [
+        ...prev,
+        { role: 'model', text: EDA_FOUNDER_ANSWER, mode },
+      ]);
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch('/api/ai/chat', {
@@ -241,10 +255,48 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
     }
   };
 
-  const renderMessageContent = (text: string) => {
-    const productBySlug = new Map(CATALOG_PRODUCTS.map((p) => [p.slug, p]));
-    const matchedProducts = Array.from(productBySlug.entries()).filter(([slug]) =>
-      text.includes(slug)
+  const renderMessageContent = (text: string, msgIndex: number) => {
+    const lowerText = text.toLocaleLowerCase('tr-TR');
+    const matchedProducts = CATALOG_PRODUCTS.filter(
+      (p) =>
+        text.includes(p.slug) ||
+        lowerText.includes(p.name.toLocaleLowerCase('tr-TR'))
+    );
+
+    const prevUserText =
+      msgIndex > 0 && messages[msgIndex - 1]?.role === 'user'
+        ? messages[msgIndex - 1].text
+        : '';
+
+    // Carry product names from previous model turn if user asks e.g. "Bu üründen 20 tane istiyorum"
+    let contextProducts = matchedProducts;
+    if (contextProducts.length === 0 && msgIndex >= 2) {
+      const earlierText = messages
+        .slice(Math.max(0, msgIndex - 3), msgIndex)
+        .map((m) => m.text)
+        .join(' ');
+      const earlierLower = earlierText.toLocaleLowerCase('tr-TR');
+      contextProducts = CATALOG_PRODUCTS.filter(
+        (p) =>
+          earlierText.includes(p.slug) ||
+          earlierLower.includes(p.name.toLocaleLowerCase('tr-TR'))
+      );
+    }
+
+    const isPureFounderReply = text.trim() === EDA_FOUNDER_ANSWER;
+    const hasOrderOrQuoteIntent =
+      !isPureFounderReply &&
+      msgIndex > 0 &&
+      (/(whatsapp|sipariş|fiyat|bayi|toplu|paket|teklif|tane|adet|\d+)/i.test(
+        `${prevUserText} ${text}`
+      ) ||
+        matchedProducts.length > 0);
+
+    const whatsappHref = buildWhatsAppUrl(
+      buildPlixieWhatsAppMessage(
+        prevUserText || text,
+        contextProducts.slice(0, 4).map((p) => p.name)
+      )
     );
 
     return (
@@ -252,9 +304,9 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
         <p className="whitespace-pre-wrap leading-relaxed">{text}</p>
         {matchedProducts.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {matchedProducts.slice(0, 4).map(([slug, prod]) => (
+            {matchedProducts.slice(0, 4).map((prod) => (
               <button
-                key={slug}
+                key={prod.slug}
                 type="button"
                 onClick={() => {
                   setAiDrawerOpen(false);
@@ -265,6 +317,19 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
                 {prod.name} →
               </button>
             ))}
+          </div>
+        )}
+        {hasOrderOrQuoteIntent && (
+          <div className="pt-1">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-[11px] font-semibold transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+              WhatsApp’tan İlet (0543 939 69 16)
+            </a>
           </div>
         )}
       </div>
@@ -571,7 +636,7 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
                           : 'bg-white border border-[#1C1917]/10 text-[#1C1917]'
                       }`}
                     >
-                      {msg.role === 'model' ? renderMessageContent(msg.text) : msg.text}
+                      {msg.role === 'model' ? renderMessageContent(msg.text, idx) : msg.text}
                     </div>
                   </div>
                 ))}

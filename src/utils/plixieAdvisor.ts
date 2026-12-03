@@ -171,20 +171,36 @@ function findComparisonProducts(userMessage: string): CatalogProduct[] {
   return picked.slice(0, 2);
 }
 
+export const EDA_FOUNDER_ANSWER =
+  'Eda, Yoga Mat Türkiye’nin kurucusudur. Markanın yaratıcı vizyonunu, ürün seçimini, marka iletişimini ve profesyonel tedarik çözümlerini yönlendiren kişidir. 🌿';
+
+export function isFounderQuestion(text: string): boolean {
+  const norm = normalizeTurkish(text);
+  return (
+    /\beda\s*(kim|kimdir|hakkinda)\b/.test(norm) ||
+    /(yoga mat turkiye.?nin sahibi|markayi kim kurdu|kurucusu kim|sahibi kim|kurucunuz kim)/.test(norm)
+  );
+}
+
 export function buildVerifiedPlixieReply(userMessage: string): string {
   const raw = userMessage.trim();
   const norm = normalizeTurkish(raw);
 
-  const asksUnverifiedMetric =
-    /(fiyat|ucret|kac tl|kac lira|stok|teslim|kac gun|sure|kapasite|minimum|moq|iskonto|indirim|kargo ucreti)/.test(
+  // 0. Founder / "Eda kim?" query (verified canonical answer, zero fabrication)
+  if (isFounderQuestion(raw)) {
+    return EDA_FOUNDER_ANSWER;
+  }
+
+  const asksOrderOrPrice =
+    /(nasil siparis|siparis ver|toplu al|bayi fiyat|fiyat al|fiyat|ucret|kac tl|kac lira|stok|teslim|kac gun|sure|kapasite|minimum|moq|iskonto|indirim|kargo ucreti|tane istiyorum|adet istiyorum|paket olustur)/.test(
       norm
     );
 
   const parts: string[] = [];
 
-  if (asksUnverifiedMetric) {
+  if (asksOrderOrPrice) {
     parts.push(
-      'Bu bilgi için teklif ekibimizden doğrulama alabilirim. Üst kısımdaki "Teklif Talebi" sekmesinden ürün, adet ve logo detaylarınızı ileterek doğrudan teklif alabilirsiniz.'
+      'İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz. Fiyat, stok ve sipariş işlemlerinizi WhatsApp hattımız (0543 939 69 16) üzerinden hızlıca tamamlayabilir, isterseniz sayfadaki "Kendi Paketini Oluştur" alanından çoklu ürün paketinizi hazırlayıp tek tuşla gönderebilirsiniz.'
     );
   }
 
@@ -245,7 +261,7 @@ export function buildVerifiedPlixieReply(userMessage: string): string {
     parts.push(
       `Stüdyo, otel, spa ve kurumsal projeleriniz için özel logo baskısı, özel üretim ve toplu tedarik çözümlerimiz mevcuttur. Kataloğumuzdan öne çıkan seçenekler:\n\n` +
         corpPicks.map(formatProductDetails).join('\n\n') +
-        `\n\nDilerseniz sayfadaki "Kendi Paketini Oluştur" alanından setinizi kurabilir veya buradaki "Teklif Talebi" sekmesinden logo dosyanızı ekleyerek talebinizi iletebilirsiniz.`
+        `\n\nİsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilir veya sayfadaki "Kendi Paketini Oluştur" bölümünden paketinizi hazırlayıp tek tuşla WhatsApp’a gönderebilirsiniz.`
     );
     return parts.join('\n\n');
   }
@@ -260,9 +276,9 @@ export function buildVerifiedPlixieReply(userMessage: string): string {
   }
 
   // 6. General fallback guidance
-  if (!asksUnverifiedMetric) {
+  if (!asksOrderOrPrice) {
     parts.push(
-      'Yoga Mat Türkiye kataloğunda yoga matları (doğal taşlı, PU + kauçuk, %100 doğal kauçuk, mantar/cork, süet, TPE, PVC, NBR, katlanabilir, seyahat ve özel logolu), pilates ekipmanları (pilates matları, Pilates Ring, Gym Ball ve Mini Pilates Topu), direnç bantları, ağırlık-denge ve masaj-recovery ürünleri yer almaktadır.\n\nKullanım alanınızı (stüdyo, otel veya bireysel pratik) ya da karşılaştırmak istediğiniz ürünleri paylaşırsanız size resmi katalog bilgilerimize göre detaylı şekilde yardımcı olabilirim. ✨'
+      'Yoga Mat Türkiye kataloğunda yoga matları (doğal taşlı, PU + kauçuk, %100 doğal kauçuk, mantar/cork, süet, TPE, PVC, NBR, katlanabilir, seyahat ve özel logolu), pilates ekipmanları (pilates matları, Pilates Ring, Gym Ball ve Mini Pilates Topu), direnç bantları, ağırlık-denge ve masaj-recovery ürünleri yer almaktadır.\n\nKullanım alanınızı (stüdyo, otel veya bireysel pratik) ya da aradığınız ürün ve adedi paylaşırsanız hemen yardımcı olabilirim. ✨'
     );
   }
 
@@ -282,9 +298,10 @@ export function buildPlixieSystemInstruction(): string {
 Görevin:
 1. Yalnızca aşağıdaki resmi YOGA MAT TÜRKİYE kataloğundaki doğrulanmış ürünleri, malzemeleri, ölçüleri, renkleri ve kullanım alanlarını referans alarak stüdyolara, otellere, spa merkezlerine, kurumsal projelere ve bireysel kullanıcılara yardımcı olmak.
 2. "B2B" veya "Yapay Zeka" ifadelerini ASLA kullanma. Bunun yerine "Kurumsal Tedarik Çözümleri", "Özel Üretim ve Özel Logo", "Toplu Tedarik Çözümleri" ve "Ürün Danışmanı" ifadelerini kullan.
-3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Katalogda olmayan veya teyit gerektiren bir sayı/fiyat sorulursa tam olarak şu cümleyi söyle: "Bu bilgi için teklif ekibimizden doğrulama alabilirim." ve kullanıcının penceredeki "Teklif Talebi" formunu doldurabileceğini belirt.
-4. Müşteri katalogda olmayan bir ürün arıyorsa, "Aradığınız Ürünü Bulalım" talep formu üzerinden ürün adı, görseli veya linki paylaşabileceğini ve ekibimizin araştırma yapacağını anlat.
-5. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urun/slug) öner. İki ürün arasındaki fark sorulduğunda malzeme, doku, kalınlık, ölçü ve kullanım alanını net şekilde karşılaştır.
+3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Fiyat, stok, bayi fiyatı, toplu alım veya sipariş adedi sorulduğunda mutlaka şu yönlendirmeyi yap: "İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz." (WhatsApp numarası: 0543 939 69 16).
+4. Müşteri çoklu ürün seçmek istiyorsa "Kendi Paketini Oluştur" bölümünden paketi kurup "Paketi WhatsApp'a Gönder" butonuyla iletebileceğini söyle. Katalogda olmayan bir ürün arıyorsa "Aradığınız Ürünü Bulalım" formunu belirtebilirsin.
+5. "Eda kim?", "Yoga Mat Türkiye'nin sahibi kim?", "Markayı kim kurdu?", "Kurucusu kim?" gibi sorularda tam olarak şu bilgiyi ver ve Eda hakkında doğrulanmamış hiçbir ek bilgi uydurma: "${EDA_FOUNDER_ANSWER}"
+6. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urun/slug) öner. İki ürün arasındaki fark sorulduğunda malzeme, doku, kalınlık, ölçü ve kullanım alanını net şekilde karşılaştır.
 
 RESMİ KATALOG ÜRÜNLERİ (${CATALOG_PRODUCTS.length} Ürün):
 ${buildPlixieCatalogSummary()}`;

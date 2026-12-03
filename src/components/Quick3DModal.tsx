@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowRight, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, MessageCircle, ShoppingBag, X } from 'lucide-react';
 import { CatalogProduct, MatEndShape } from '../data/catalog';
 import { useApp } from '../context/AppContext';
 import { Product3DViewer } from './Product3DViewer';
+import { buildProductOrderMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface Quick3DModalProps {
   product: CatalogProduct | null;
@@ -92,7 +93,23 @@ export const Quick3DModal: React.FC<Quick3DModalProps> = ({
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={buildWhatsAppUrl(
+                  buildProductOrderMessage({
+                    productName: product.name,
+                    quantity: 1,
+                    color: activeColorName,
+                    endShape: product.supportsOvalEnds ? endShape : undefined,
+                  })
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold rounded-lg"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp’tan Sipariş Ver
+              </a>
               <button
                 type="button"
                 onClick={() =>

@@ -4,9 +4,9 @@ import {
   Check,
   Compass,
   ExternalLink,
-  FileText,
   Layers,
   LayoutGrid,
+  MessageCircle,
   Package,
   Rows3,
   Search,
@@ -22,6 +22,11 @@ import {
 } from './data/catalog';
 import { AppProvider, useApp } from './context/AppContext';
 import { applyCategorySeo, applyHomeSeo } from './utils/seo';
+import {
+  buildCorporateQuoteMessage,
+  buildCustomProductionMessage,
+  buildWhatsAppUrl,
+} from './utils/whatsapp';
 import { Header } from './components/Header';
 import { ProductCard } from './components/ProductCard';
 import { ProductDetailView } from './components/ProductDetailView';
@@ -349,22 +354,22 @@ function MainStorefront() {
                   </div>
 
                   <div className="flex flex-wrap gap-3 pt-1">
+                    <a
+                      href={buildWhatsAppUrl(buildCorporateQuoteMessage())}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#166534] hover:bg-[#14532D] text-white text-xs font-semibold rounded-lg transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Kurumsal Teklif Al
+                    </a>
                     <button
                       type="button"
                       onClick={() => setQuoteModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#31254D] hover:bg-[#23193B] text-white text-xs font-medium rounded-lg cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1C1917]/15 rounded-lg text-xs font-medium text-[#1C1917] hover:bg-[#F3EFEA] cursor-pointer"
                     >
-                      <FileText className="w-4 h-4" />
-                      Kurumsal Teklif Al
+                      Teklif Formu ile İlet
                     </button>
-                    <a
-                      href="https://wa.me/905439396916"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1C1917]/15 rounded-lg text-xs font-medium text-[#1C1917] hover:bg-[#F3EFEA]"
-                    >
-                      WhatsApp ile Görüş
-                    </a>
                   </div>
                 </div>
               </div>
@@ -389,13 +394,24 @@ function MainStorefront() {
                     <p className="text-xs text-[#57534E] leading-relaxed">
                       Markanıza, stüdyonuza veya otelinize özel ürün çözümleri, özel logo uygulamaları, renk ve tasarım seçeneklerini keşfedin.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setQuoteModalOpen(true)}
-                      className="text-xs font-semibold text-[#31254D] hover:underline cursor-pointer"
-                    >
-                      Özel Üretim Teklifi İste →
-                    </button>
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
+                      <a
+                        href={buildWhatsAppUrl(buildCustomProductionMessage())}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#166534] hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Özel Üretim Teklifi İste (WhatsApp) →
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setQuoteModalOpen(true)}
+                        className="text-xs font-medium text-[#57534E] hover:text-[#31254D] hover:underline cursor-pointer"
+                      >
+                        Form ile İlet
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -645,13 +661,15 @@ function MainStorefront() {
                       >
                         Ürünü İncele
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setQuoteModalOpen(true)}
-                        className="px-4 py-2.5 text-xs font-semibold text-[#31254D] hover:underline cursor-pointer"
+                      <a
+                        href={buildWhatsAppUrl(buildCorporateQuoteMessage(seasonalProduct.name))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#166534] hover:underline"
                       >
-                        Teklif İste →
-                      </button>
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        WhatsApp’tan Teklif İste →
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -902,13 +920,15 @@ function MainStorefront() {
                       Resmi PDF Kataloğu Aç
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => setQuoteModalOpen(true)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#1C1917]/15 text-xs font-medium text-[#1C1917] hover:bg-[#ECEAF3] rounded-lg cursor-pointer"
+                    <a
+                      href={buildWhatsAppUrl(buildCorporateQuoteMessage('Resmi PDF Katalog Ürünleri'))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#166534]/30 bg-[#166534]/5 text-xs font-semibold text-[#166534] hover:bg-[#166534] hover:text-white rounded-lg transition-colors"
                     >
-                      Katalog Ürünleri İçin Teklif İste
-                    </button>
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Katalog Ürünleri İçin WhatsApp Teklifi Al
+                    </a>
                   </div>
                 </div>
                 <div className="lg:col-span-5 grid grid-cols-2 gap-3">
