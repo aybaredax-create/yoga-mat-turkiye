@@ -26,6 +26,8 @@ import {
   buildCorporateQuoteMessage,
   buildCustomProductionMessage,
   buildWhatsAppUrl,
+  WHATSAPP_BASE_URL,
+  WHATSAPP_NUMBER_DISPLAY,
 } from './utils/whatsapp';
 import { Header } from './components/Header';
 import { ProductCard } from './components/ProductCard';
@@ -1042,12 +1044,12 @@ function MainStorefront() {
             <div className="space-y-2 text-xs">
               <p className="font-semibold text-white mb-2">İletişim</p>
               <a
-                href="https://wa.me/905439396916"
+                href={WHATSAPP_BASE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block text-white/75 hover:text-white"
               >
-                WhatsApp: 0543 939 69 16
+                WhatsApp: {WHATSAPP_NUMBER_DISPLAY}
               </a>
               <a
                 href="https://www.instagram.com/yogamatturkiye/"

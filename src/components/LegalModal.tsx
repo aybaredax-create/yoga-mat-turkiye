@@ -1,5 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { WHATSAPP_NUMBER_DISPLAY } from '../utils/whatsapp';
 
 export type LegalDocType =
   | 'kvkk'
@@ -54,7 +55,7 @@ const DOCS: Record<Exclude<LegalDocType, null>, { title: string; body: string[] 
     title: 'İletişim',
     body: [
       'Yoga Mat Türkiye by Eda',
-      'WhatsApp İletişim Hattı: 0543 939 69 16',
+      `WhatsApp İletişim Hattı: ${WHATSAPP_NUMBER_DISPLAY}`,
       'Instagram: @yogamatturkiye',
     ],
   },

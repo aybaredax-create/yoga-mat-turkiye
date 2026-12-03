@@ -13,7 +13,11 @@ import {
   readAndValidateLogoFile,
   type SelectedLogoFile,
 } from '../utils/logoUpload';
-import { buildPlixieWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsapp';
+import {
+  buildPlixieWhatsAppMessage,
+  buildWhatsAppUrl,
+  WHATSAPP_NUMBER_DISPLAY,
+} from '../utils/whatsapp';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -328,7 +332,7 @@ export const GeminiAssistantDrawer: React.FC<GeminiAssistantDrawerProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532D] text-white text-[11px] font-semibold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              WhatsApp’tan İlet (0543 939 69 16)
+              WhatsApp’tan İlet ({WHATSAPP_NUMBER_DISPLAY})
             </a>
           </div>
         )}

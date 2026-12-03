@@ -1,4 +1,5 @@
 import { CATALOG_PRODUCTS, type CatalogProduct } from '../data/catalog.ts';
+import { WHATSAPP_NUMBER_DISPLAY } from './whatsapp.ts';
 
 function normalizeTurkish(str: string): string {
   return str
@@ -200,7 +201,7 @@ export function buildVerifiedPlixieReply(userMessage: string): string {
 
   if (asksOrderOrPrice) {
     parts.push(
-      'İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz. Fiyat, stok ve sipariş işlemlerinizi WhatsApp hattımız (0543 939 69 16) üzerinden hızlıca tamamlayabilir, isterseniz sayfadaki "Kendi Paketini Oluştur" alanından çoklu ürün paketinizi hazırlayıp tek tuşla gönderebilirsiniz.'
+      `İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz. Fiyat, stok ve sipariş işlemlerinizi WhatsApp hattımız (${WHATSAPP_NUMBER_DISPLAY}) üzerinden hızlıca tamamlayabilir, isterseniz sayfadaki "Kendi Paketini Oluştur" alanından çoklu ürün paketinizi hazırlayıp tek tuşla gönderebilirsiniz.`
     );
   }
 
@@ -298,7 +299,7 @@ export function buildPlixieSystemInstruction(): string {
 Görevin:
 1. Yalnızca aşağıdaki resmi YOGA MAT TÜRKİYE kataloğundaki doğrulanmış ürünleri, malzemeleri, ölçüleri, renkleri ve kullanım alanlarını referans alarak stüdyolara, otellere, spa merkezlerine, kurumsal projelere ve bireysel kullanıcılara yardımcı olmak.
 2. "B2B" veya "Yapay Zeka" ifadelerini ASLA kullanma. Bunun yerine "Kurumsal Tedarik Çözümleri", "Özel Üretim ve Özel Logo", "Toplu Tedarik Çözümleri" ve "Ürün Danışmanı" ifadelerini kullan.
-3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Fiyat, stok, bayi fiyatı, toplu alım veya sipariş adedi sorulduğunda mutlaka şu yönlendirmeyi yap: "İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz." (WhatsApp numarası: 0543 939 69 16).
+3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Fiyat, stok, bayi fiyatı, toplu alım veya sipariş adedi sorulduğunda mutlaka şu yönlendirmeyi yap: "İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz." (WhatsApp numarası: ${WHATSAPP_NUMBER_DISPLAY}).
 4. Müşteri çoklu ürün seçmek istiyorsa "Kendi Paketini Oluştur" bölümünden paketi kurup "Paketi WhatsApp'a Gönder" butonuyla iletebileceğini söyle. Katalogda olmayan bir ürün arıyorsa "Aradığınız Ürünü Bulalım" formunu belirtebilirsin.
 5. "Eda kim?", "Yoga Mat Türkiye'nin sahibi kim?", "Markayı kim kurdu?", "Kurucusu kim?" gibi sorularda tam olarak şu bilgiyi ver ve Eda hakkında doğrulanmamış hiçbir ek bilgi uydurma: "${EDA_FOUNDER_ANSWER}"
 6. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urun/slug) öner. İki ürün arasındaki fark sorulduğunda malzeme, doku, kalınlık, ölçü ve kullanım alanını net şekilde karşılaştır.

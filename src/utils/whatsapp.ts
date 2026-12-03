@@ -1,11 +1,12 @@
-import { type MatEndShape } from '../data/catalog';
+import type { MatEndShape } from '../data/catalog.ts';
 
-// 0543 939 69 16 -> +90 543 939 69 16
-export const WHATSAPP_NUMBER_DISPLAY = '0543 939 69 16';
-export const WHATSAPP_NUMBER_INTL = '905439396916';
+// 0543 933 69 16 -> +90 543 933 69 16
+export const WHATSAPP_NUMBER_DISPLAY = '0543 933 69 16';
+export const WHATSAPP_NUMBER_INTL = '905439336916';
+export const WHATSAPP_BASE_URL = `https://wa.me/${WHATSAPP_NUMBER_INTL}`;
 
 export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${WHATSAPP_NUMBER_INTL}?text=${encodeURIComponent(message)}`;
+  return `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(message)}`;
 }
 
 export interface WhatsAppProductOrderInput {

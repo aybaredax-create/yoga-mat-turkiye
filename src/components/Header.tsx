@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { WHATSAPP_BASE_URL, WHATSAPP_NUMBER_DISPLAY } from '../utils/whatsapp';
 
 interface HeaderProps {
   onNavigateHome: (anchor?: string) => void;
@@ -35,12 +36,12 @@ export const Header: React.FC<HeaderProps> = ({ onNavigateHome, onFocusSearch })
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 truncate">
             <a
-              href="https://wa.me/905439396916"
+              href={WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-[#31254D] transition-colors whitespace-nowrap shrink-0 font-medium"
             >
-              WhatsApp: 0543 939 69 16
+              WhatsApp: {WHATSAPP_NUMBER_DISPLAY}
             </a>
             <a
               href="https://www.instagram.com/yogamatturkiye/"
