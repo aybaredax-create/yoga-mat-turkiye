@@ -11,7 +11,7 @@ import {
   Star,
   Warehouse,
 } from 'lucide-react';
-import { CatalogProduct, MatEndShape, getRelatedProducts } from '../data/catalog';
+import { CatalogProduct, MatEndShape, ProductCategorySlug, getRelatedProducts } from '../data/catalog';
 import { useApp } from '../context/AppContext';
 import { Product3DViewer } from './Product3DViewer';
 import { ProductCard } from './ProductCard';
@@ -37,6 +37,7 @@ interface ProductDetailViewProps {
   initialColorHex?: string;
   initialEndShape?: MatEndShape;
   onBack: () => void;
+  onSelectCategory?: (slug: ProductCategorySlug) => void;
   onSelectProduct: (p: CatalogProduct, colorHex?: string, endShape?: MatEndShape) => void;
   onOpenQuick3D?: (p: CatalogProduct, colorHex: string, endShape?: MatEndShape) => void;
 }
@@ -46,6 +47,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   initialColorHex,
   initialEndShape = 'rect',
   onBack,
+  onSelectCategory,
   onSelectProduct,
   onOpenQuick3D,
 }) => {
@@ -195,23 +197,43 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       {/* Breadcrumb & Back */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-[#1C1917]/8">
         <div className="flex items-center gap-2 text-xs text-[#57534E]">
-          <button type="button" onClick={onBack} className="hover:text-[#1C1917] cursor-pointer">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onBack();
+            }}
+            className="hover:text-[#1C1917]"
+          >
             Ana Sayfa
-          </button>
+          </a>
           <span aria-hidden="true">/</span>
-          <span>{product.categoryLabel}</span>
+          <a
+            href={`/kategori/${product.category}`}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onSelectCategory) onSelectCategory(product.category);
+              else onBack();
+            }}
+            className="hover:text-[#1C1917]"
+          >
+            {product.categoryLabel}
+          </a>
           <span aria-hidden="true">/</span>
           <span className="text-[#1C1917] font-medium">{product.name}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#31254D] hover:underline cursor-pointer"
+        <a
+          href="/#catalog-section"
+          onClick={(e) => {
+            e.preventDefault();
+            onBack();
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#31254D] hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Kataloğa Dön
-        </button>
+        </a>
       </nav>
 
       {/* Main Split PDP Module */}
@@ -225,7 +247,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               endShape === 'rect' ? (
                 <img
                   src={product.heroImage}
-                  alt={product.altText}
+                  alt={`${product.name} — ${activeColorName}, Yoga Mat Türkiye`}
+                  width={960}
+                  height={720}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -234,6 +261,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   product={product}
                   colorHex={colorHex}
                   endShape={product.supportsOvalEnds ? endShape : 'rect'}
+                  alt={`${product.name} — ${activeColorName}${
+                    activeShapeParam === 'oval' ? ' Oval Uçlu' : ''
+                  }, Yoga Mat Türkiye`}
                   instant
                   className="w-full h-full"
                 />

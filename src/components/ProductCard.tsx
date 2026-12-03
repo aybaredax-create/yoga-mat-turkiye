@@ -53,31 +53,46 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     })
   );
 
+  const variantAlt = `${product.name} — ${activeColorName}${
+    activeShapeParam === 'oval' ? ' Oval Uçlu' : ''
+  }, Yoga Mat Türkiye`;
+
   return (
     <article className="group bg-white border border-[#1C1917]/8 rounded-xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
       {/* Stage 1: Clean White-Studio Product Photograph */}
-      <div
-        onClick={() => onSelectProduct(product, selectedColor, activeShapeParam)}
-        className="relative aspect-[4/3] w-full bg-[#FAF9F7] cursor-pointer overflow-hidden border-b border-[#1C1917]/6"
-      >
-        {showDedicatedImg ? (
-          <img
-            src={product.heroImage}
-            alt={product.altText}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-          />
-        ) : (
-          <ProductPosterImage
-            product={product}
-            colorHex={selectedColor}
-            endShape={product.supportsOvalEnds ? endShape : 'rect'}
-            instant={selectedColor.toLowerCase() !== defaultColorHex || endShape === 'oval'}
-            className="w-full h-full"
-          />
-        )}
+      <div className="relative aspect-[4/3] w-full bg-[#FAF9F7] overflow-hidden border-b border-[#1C1917]/6">
+        <a
+          href={product.canonicalUrl}
+          onClick={(e) => {
+            e.preventDefault();
+            onSelectProduct(product, selectedColor, activeShapeParam);
+          }}
+          className="block w-full h-full"
+          aria-label={variantAlt}
+        >
+          {showDedicatedImg ? (
+            <img
+              src={product.heroImage}
+              alt={variantAlt}
+              width={960}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+          ) : (
+            <ProductPosterImage
+              product={product}
+              colorHex={selectedColor}
+              endShape={product.supportsOvalEnds ? endShape : 'rect'}
+              alt={variantAlt}
+              instant={selectedColor.toLowerCase() !== defaultColorHex || endShape === 'oval'}
+              className="w-full h-full"
+            />
+          )}
+        </a>
 
         {/* Subtle Seasonal Label on New Year Tartan Mat only */}
         {product.isSeasonalHighlight && (
@@ -115,12 +130,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.thickness ? ` — ${product.thickness}` : product.dimensions ? ` — ${product.dimensions}` : ''}
           </p>
           <h3
-            onClick={() => onSelectProduct(product, selectedColor, activeShapeParam)}
-            className={`mt-1 font-semibold text-[#1C1917] leading-snug cursor-pointer hover:text-[#31254D] transition-colors ${
+            className={`mt-1 font-semibold text-[#1C1917] leading-snug hover:text-[#31254D] transition-colors ${
               compact ? 'text-xs sm:text-sm line-clamp-2' : 'text-base'
             }`}
           >
-            {product.name}
+            <a
+              href={product.canonicalUrl}
+              onClick={(e) => {
+                e.preventDefault();
+                onSelectProduct(product, selectedColor, activeShapeParam);
+              }}
+              className="block"
+            >
+              {product.name}
+            </a>
           </h3>
           <p
             className={`text-[#57534E] leading-relaxed ${

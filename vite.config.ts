@@ -11,11 +11,11 @@ export default defineConfig(() => {
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // in production builds, and generates canonical robots.txt & sitemap.xml.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'copy-assets-and-generate-seo-files',
         apply: 'build',
-        closeBundle(error?: Error): void {
+        async closeBundle(error?: Error): Promise<void> {
           if (error) {
             return;
           }
@@ -24,6 +24,16 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (fs.existsSync(distDir)) {
+            const {buildRobotsTxt, buildSitemapXml} = await import('./src/server/seoFiles.ts');
+            fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(), 'utf-8');
+            fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(), 'utf-8');
+            const publicDir = path.resolve(__dirname, 'public');
+            if (fs.existsSync(publicDir)) {
+              fs.writeFileSync(path.join(publicDir, 'robots.txt'), buildRobotsTxt(), 'utf-8');
+              fs.writeFileSync(path.join(publicDir, 'sitemap.xml'), buildSitemapXml(), 'utf-8');
+            }
           }
         },
       },

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -20,8 +20,16 @@ import {
   ProductCategorySlug,
   searchCatalogWithIntent,
 } from './data/catalog';
+import { JOURNAL_ARTICLES, JournalArticle } from './data/journal';
 import { AppProvider, useApp } from './context/AppContext';
-import { applyCategorySeo, applyHomeSeo } from './utils/seo';
+import {
+  applyCategorySeo,
+  applyHomeSeo,
+  applyJournalSeo,
+  applyNotFoundSeo,
+  stripLocalePrefix,
+} from './utils/seo';
+import { initGoogleAnalytics } from './utils/analytics';
 import {
   buildCorporateQuoteMessage,
   buildCustomProductionMessage,
@@ -31,20 +39,40 @@ import {
 } from './utils/whatsapp';
 import { Header } from './components/Header';
 import { ProductCard } from './components/ProductCard';
-import { ProductDetailView } from './components/ProductDetailView';
 import { ProductPosterImage } from './components/ProductPosterImage';
 import { HeroTartanMatUnroll } from './components/HeroTartanMatUnroll';
 import { PackageBuilderSection } from './components/PackageBuilderSection';
-import { AuthModal } from './components/AuthModal';
-import { AccountDashboardModal } from './components/AccountDashboardModal';
 import {
   CartDrawer,
   QuoteRequestModal,
   SourcingRequestModal,
 } from './components/CartAndQuoteModals';
-import { Quick3DModal } from './components/Quick3DModal';
 import { GeminiAssistantDrawer, PixelBlondeAvatar } from './components/GeminiAssistantDrawer';
-import { LegalDocType, LegalModal } from './components/LegalModal';
+import type { LegalDocType } from './components/LegalModal';
+
+const ProductDetailView = lazy(() =>
+  import('./components/ProductDetailView').then((m) => ({ default: m.ProductDetailView }))
+);
+const JournalView = lazy(() =>
+  import('./components/JournalView').then((m) => ({ default: m.JournalView }))
+);
+const NotFoundView = lazy(() =>
+  import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const AccountDashboardModal = lazy(() =>
+  import('./components/AccountDashboardModal').then((m) => ({
+    default: m.AccountDashboardModal,
+  }))
+);
+const Quick3DModal = lazy(() =>
+  import('./components/Quick3DModal').then((m) => ({ default: m.Quick3DModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
 
 const FAQS = [
   {
@@ -78,6 +106,11 @@ function MainStorefront() {
     colorHex?: string;
     endShape?: MatEndShape;
   } | null>(null);
+  const [activeJournal, setActiveJournal] = useState<{
+    active: boolean;
+    articleSlug?: string;
+  }>({ active: false });
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(null);
   const [quick3D, setQuick3D] = useState<{
     product: CatalogProduct;
     colorHex: string;
@@ -91,34 +124,92 @@ function MainStorefront() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // URL Sync for SEO routes (/urun/:slug, /kategori/:slug, /)
+  // URL Sync for SEO routes (/urunler/:slug, /kategori/:slug, /rehber/:slug?, /, 404)
   useEffect(() => {
+    initGoogleAnalytics();
+
     const syncFromPath = () => {
-      const path = window.location.pathname;
+      const { cleanPath } = stripLocalePrefix(window.location.pathname);
+      const path = cleanPath.length > 1 ? cleanPath.replace(/\/+$/, '') : cleanPath;
       const params = new URLSearchParams(window.location.search);
       const qParam = params.get('q');
       if (qParam) setSearchQuery(qParam);
 
-      if (path.startsWith('/urun/')) {
-        const slug = path.replace('/urun/', '').replace(/\/$/, '');
+      if (path.startsWith('/urunler/') || path.startsWith('/urun/')) {
+        const slug = path.replace(/^\/urunler?\//, '');
         const found = CATALOG_PRODUCTS.find((p) => p.slug === slug);
         if (found) {
+          if (path.startsWith('/urun/')) {
+            window.history.replaceState({}, '', `/urunler/${found.slug}`);
+          }
+          setNotFoundPath(null);
+          setActiveJournal({ active: false });
           setActiveProduct({ product: found });
           return;
         }
-      } else if (path.startsWith('/kategori/')) {
-        const slug = path.replace('/kategori/', '').replace(/\/$/, '') as ProductCategorySlug;
+        setActiveProduct(null);
+        setActiveJournal({ active: false });
+        setNotFoundPath(window.location.pathname);
+        applyNotFoundSeo(window.location.pathname);
+        return;
+      }
+
+      if (path.startsWith('/kategori/')) {
+        const slug = path.replace('/kategori/', '') as ProductCategorySlug;
         const cat = CATEGORIES.find((c) => c.slug === slug);
         if (cat) {
+          setNotFoundPath(null);
+          setActiveJournal({ active: false });
           setActiveProduct(null);
           setSelectedCategory(cat.slug);
           const list = CATALOG_PRODUCTS.filter((p) => p.category === cat.slug);
           applyCategorySeo(cat, list);
           return;
         }
+        setActiveProduct(null);
+        setActiveJournal({ active: false });
+        setNotFoundPath(window.location.pathname);
+        applyNotFoundSeo(window.location.pathname);
+        return;
       }
+
+      if (path === '/rehber') {
+        setNotFoundPath(null);
+        setActiveProduct(null);
+        setActiveJournal({ active: true });
+        applyJournalSeo();
+        return;
+      }
+
+      if (path.startsWith('/rehber/')) {
+        const slug = path.replace('/rehber/', '');
+        const article = JOURNAL_ARTICLES.find((a) => a.slug === slug);
+        if (article) {
+          setNotFoundPath(null);
+          setActiveProduct(null);
+          setActiveJournal({ active: true, articleSlug: article.slug });
+          applyJournalSeo(article);
+          return;
+        }
+        setActiveProduct(null);
+        setActiveJournal({ active: false });
+        setNotFoundPath(window.location.pathname);
+        applyNotFoundSeo(window.location.pathname);
+        return;
+      }
+
+      if (path === '/' || path === '') {
+        setNotFoundPath(null);
+        setActiveJournal({ active: false });
+        setActiveProduct(null);
+        applyHomeSeo(CATALOG_PRODUCTS, FAQS);
+        return;
+      }
+
       setActiveProduct(null);
-      applyHomeSeo(CATALOG_PRODUCTS, FAQS);
+      setActiveJournal({ active: false });
+      setNotFoundPath(window.location.pathname);
+      applyNotFoundSeo(window.location.pathname);
     };
 
     syncFromPath();
@@ -131,11 +222,15 @@ function MainStorefront() {
     colorHex?: string,
     endShape?: MatEndShape
   ) => {
-    window.history.pushState({}, '', `/urun/${product.slug}`);
+    setNotFoundPath(null);
+    setActiveJournal({ active: false });
+    window.history.pushState({}, '', `/urunler/${product.slug}`);
     setActiveProduct({ product, colorHex, endShape });
   };
 
   const navigateToCategory = (slug: ProductCategorySlug | 'all') => {
+    setNotFoundPath(null);
+    setActiveJournal({ active: false });
     setActiveProduct(null);
     setSelectedCategory(slug);
     setShowFeaturedOnly(false);
@@ -157,7 +252,19 @@ function MainStorefront() {
     }, 60);
   };
 
+  const navigateToJournal = (article?: JournalArticle) => {
+    setNotFoundPath(null);
+    setActiveProduct(null);
+    const targetPath = article ? `/rehber/${article.slug}` : '/rehber';
+    window.history.pushState({}, '', targetPath);
+    setActiveJournal({ active: true, articleSlug: article?.slug });
+    applyJournalSeo(article);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateHome = (anchor?: string) => {
+    setNotFoundPath(null);
+    setActiveJournal({ active: false });
     setActiveProduct(null);
     window.history.pushState({}, '', '/');
     applyHomeSeo(CATALOG_PRODUCTS, FAQS);
@@ -215,15 +322,35 @@ function MainStorefront() {
       <Header onNavigateHome={navigateHome} onFocusSearch={focusSearch} />
 
       <main className="flex-1">
-        {activeProduct ? (
-          <ProductDetailView
-            product={activeProduct.product}
-            initialColorHex={activeProduct.colorHex}
-            initialEndShape={activeProduct.endShape}
-            onBack={() => navigateHome('catalog-section')}
-            onSelectProduct={navigateToProduct}
-            onOpenQuick3D={(p, c, s) => setQuick3D({ product: p, colorHex: c, endShape: s })}
-          />
+        {notFoundPath ? (
+          <Suspense fallback={null}>
+            <NotFoundView
+              onNavigateHome={navigateHome}
+              onOpenContact={() => setLegalDoc('contact')}
+            />
+          </Suspense>
+        ) : activeJournal.active ? (
+          <Suspense fallback={null}>
+            <JournalView
+              articleSlug={activeJournal.articleSlug}
+              onBackHome={() => navigateHome()}
+              onSelectArticle={navigateToJournal}
+              onSelectJournalIndex={() => navigateToJournal()}
+              onSelectProduct={navigateToProduct}
+            />
+          </Suspense>
+        ) : activeProduct ? (
+          <Suspense fallback={null}>
+            <ProductDetailView
+              product={activeProduct.product}
+              initialColorHex={activeProduct.colorHex}
+              initialEndShape={activeProduct.endShape}
+              onBack={() => navigateHome('catalog-section')}
+              onSelectCategory={(catSlug) => navigateToCategory(catSlug)}
+              onSelectProduct={navigateToProduct}
+              onOpenQuick3D={(p, c, s) => setQuick3D({ product: p, colorHex: c, endShape: s })}
+            />
+          </Suspense>
         ) : (
           <>
             {/* 1. ANA SAYFA İLK GİRİŞ EKRANI */}
@@ -326,12 +453,19 @@ function MainStorefront() {
               <div className="bg-white border border-[#1C1917]/10 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 {/* Seamless White-Background Curated Equipment Lineup for Studios, Hotels & Corporate Projects */}
                 <div className="lg:col-span-5 bg-[#FAF8F5] min-h-[260px] lg:min-h-full flex items-center justify-center p-2 sm:p-4">
-                  <img
-                    src="/src/assets/images/corporate_equipment_lineup_white_1796239921128.jpg"
-                    alt="Stüdyo, otel ve kurumsal projeler için yoga, pilates ve wellness ekipman seçkisi"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-contain rounded-lg"
-                  />
+                  <picture className="w-full h-full flex items-center justify-center">
+                    <source srcSet="/assets/seo/kurumsal-yoga-pilates-ekipman-seckisi.webp" type="image/webp" />
+                    <img
+                      src="/src/assets/images/corporate_equipment_lineup_white_1796239921128.jpg"
+                      alt="Stüdyo, otel ve kurumsal projeler için yoga, pilates ve wellness ekipman seçkisi"
+                      width={1200}
+                      height={896}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-contain rounded-lg"
+                    />
+                  </picture>
                 </div>
 
                 <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-center space-y-4">
@@ -379,12 +513,19 @@ function MainStorefront() {
               {/* Özel Üretim ve Özel Logo + Katalog Dışı Ürün Araştırması */}
               <div id="custom-production" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-white border border-[#1C1917]/10 rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5">
-                  <img
-                    src="/src/assets/images/studio_wellness_kit_flatlay_1796236914600.jpg"
-                    alt="Yoga Mat Türkiye stüdyo seti ve özel üretim ekipmanları"
-                    referrerPolicy="no-referrer"
-                    className="w-full sm:w-36 h-28 object-cover rounded-lg border border-[#1C1917]/8 shrink-0 bg-[#FAF9F7]"
-                  />
+                  <picture className="w-full sm:w-36 h-28 shrink-0">
+                    <source srcSet="/assets/seo/ozel-uretim-yoga-studyo-seti.webp" type="image/webp" />
+                    <img
+                      src="/src/assets/images/studio_wellness_kit_flatlay_1796236914600.jpg"
+                      alt="Yoga Mat Türkiye stüdyo seti ve özel üretim ekipmanları"
+                      width={1200}
+                      height={896}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full sm:w-36 h-28 object-cover rounded-lg border border-[#1C1917]/8 shrink-0 bg-[#FAF9F7]"
+                    />
+                  </picture>
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#31254D]">
                       <Layers className="w-3.5 h-3.5" />
@@ -418,12 +559,19 @@ function MainStorefront() {
                 </div>
 
                 <div className="bg-white border border-[#1C1917]/10 rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5">
-                  <img
-                    src="/src/assets/images/corporate_craft_swatches_1796234920932.jpg"
-                    alt="Yoga Mat Türkiye malzeme kartelası ve tedarik hazırlığı"
-                    referrerPolicy="no-referrer"
-                    className="w-full sm:w-36 h-28 object-cover rounded-lg border border-[#1C1917]/8 shrink-0 bg-[#FAF9F7]"
-                  />
+                  <picture className="w-full sm:w-36 h-28 shrink-0">
+                    <source srcSet="/assets/seo/yoga-mati-malzeme-kartelasi.webp" type="image/webp" />
+                    <img
+                      src="/src/assets/images/corporate_craft_swatches_1796234920932.jpg"
+                      alt="Yoga Mat Türkiye malzeme kartelası ve tedarik hazırlığı"
+                      width={1200}
+                      height={896}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full sm:w-36 h-28 object-cover rounded-lg border border-[#1C1917]/8 shrink-0 bg-[#FAF9F7]"
+                    />
+                  </picture>
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-[#31254D]">
                       <Compass className="w-3.5 h-3.5" />
@@ -470,12 +618,19 @@ function MainStorefront() {
                   </button>
                 </div>
                 <div className="bg-[#FAF8F5] px-4 sm:px-8 py-6">
-                  <img
-                    src="/src/assets/images/supply_network_products_composition_1796239921747.jpg"
-                    alt="Yoga Mat Türkiye geniş tedarik ağı: yoga matları, pilates çemberi, toplar, direnç bantları, ağırlıklar, masaj rulosu, yoga çemberi ve aksesuarlar"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto max-h-[540px] object-contain mx-auto block"
-                  />
+                  <picture>
+                    <source srcSet="/assets/seo/yoga-pilates-wellness-ekipman-agi.webp" type="image/webp" />
+                    <img
+                      src="/src/assets/images/supply_network_products_composition_1796239921747.jpg"
+                      alt="Yoga Mat Türkiye geniş tedarik ağı: yoga matları, pilates çemberi, toplar, direnç bantları, ağırlıklar, masaj rulosu, yoga çemberi ve aksesuarlar"
+                      width={1376}
+                      height={768}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-auto max-h-[540px] object-contain mx-auto block"
+                    />
+                  </picture>
                 </div>
               </div>
 
@@ -516,12 +671,19 @@ function MainStorefront() {
                   </p>
                 </div>
                 <div className="w-full border-t border-[#1C1917]/8 bg-[#F3EFEA]">
-                  <img
-                    src="/src/assets/images/factory_production_facility_1796236912982.jpg"
-                    alt="Yoga Mat Türkiye modern yoga matı ve wellness ekipmanları üretim tesisi"
-                    referrerPolicy="no-referrer"
-                    className="w-full max-h-[420px] object-cover block"
-                  />
+                  <picture>
+                    <source srcSet="/assets/seo/yoga-mati-uretim-tesisi.webp" type="image/webp" />
+                    <img
+                      src="/src/assets/images/factory_production_facility_1796236912982.jpg"
+                      alt="Yoga Mat Türkiye modern yoga matı ve wellness ekipmanları üretim tesisi"
+                      width={1376}
+                      height={768}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full max-h-[420px] object-cover block"
+                    />
+                  </picture>
                 </div>
               </div>
             </section>
@@ -540,13 +702,16 @@ function MainStorefront() {
                     Ekipman Koleksiyonları
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigateToCategory('all')}
+                <a
+                  href="/#catalog-section"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToCategory('all');
+                  }}
                   className="text-xs font-medium text-[#31254D] hover:underline cursor-pointer"
                 >
                   Tümünü Gör ({CATALOG_PRODUCTS.length})
-                </button>
+                </a>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -554,11 +719,14 @@ function MainStorefront() {
                   const count = CATALOG_PRODUCTS.filter((p) => p.category === cat.slug).length;
                   const active = selectedCategory === cat.slug;
                   return (
-                    <button
+                    <a
                       key={cat.slug}
-                      type="button"
-                      onClick={() => navigateToCategory(cat.slug)}
-                      className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
+                      href={`/kategori/${cat.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToCategory(cat.slug);
+                      }}
+                      className={`block text-left p-5 rounded-xl border transition-all cursor-pointer ${
                         active
                           ? 'bg-[#31254D] text-white border-[#31254D]'
                           : 'bg-white border-[#1C1917]/10 hover:border-[#31254D]/50'
@@ -579,7 +747,7 @@ function MainStorefront() {
                       <p className={`mt-1.5 text-xs leading-relaxed ${active ? 'text-white/85' : 'text-[#57534E]'}`}>
                         {cat.shortDesc}
                       </p>
-                    </button>
+                    </a>
                   );
                 })}
               </div>
@@ -621,9 +789,13 @@ function MainStorefront() {
                     />
                   </svg>
 
-                  <div
-                    onClick={() => navigateToProduct(seasonalProduct, seasonalProduct.colors[0]?.hex || '#6B2438', 'oval')}
-                    className="lg:col-span-5 relative aspect-[4/3] bg-[#FAF9F7] border border-[#6B2438]/15 rounded-lg overflow-hidden cursor-pointer group"
+                  <a
+                    href={seasonalProduct.canonicalUrl}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToProduct(seasonalProduct, seasonalProduct.colors[0]?.hex || '#6B2438', 'oval');
+                    }}
+                    className="lg:col-span-5 relative aspect-[4/3] bg-[#FAF9F7] border border-[#6B2438]/15 rounded-lg overflow-hidden cursor-pointer group block"
                   >
                     <ProductPosterImage
                       product={seasonalProduct}
@@ -632,18 +804,23 @@ function MainStorefront() {
                       instant
                       className="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]"
                     />
-                  </div>
+                  </a>
 
                   <div className="lg:col-span-7 space-y-3">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B2438]">
                       ÖNE ÇIKAN YILBAŞI SEÇKİSİ
                     </p>
-                    <h3
-                      onClick={() => navigateToProduct(seasonalProduct)}
-                      className="font-display text-2xl sm:text-3xl font-semibold text-[#1C1917] hover:text-[#6B2438] transition-colors cursor-pointer"
-                    >
-                      {seasonalProduct.name}
-                    </h3>
+                    <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1C1917] hover:text-[#6B2438] transition-colors">
+                      <a
+                        href={seasonalProduct.canonicalUrl}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateToProduct(seasonalProduct);
+                        }}
+                      >
+                        {seasonalProduct.name}
+                      </a>
+                    </h2>
                     <p className="text-sm text-[#57534E] leading-relaxed">
                       {seasonalProduct.description}
                     </p>
@@ -656,13 +833,16 @@ function MainStorefront() {
                       ))}
                     </ul>
                     <div className="flex flex-wrap items-center gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => navigateToProduct(seasonalProduct)}
+                      <a
+                        href={seasonalProduct.canonicalUrl}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateToProduct(seasonalProduct);
+                        }}
                         className="px-5 py-2.5 bg-[#6B2438] hover:bg-[#521A2A] text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
                       >
                         Ürünü İncele
-                      </button>
+                      </a>
                       <a
                         href={buildWhatsAppUrl(buildCorporateQuoteMessage(seasonalProduct.name))}
                         target="_blank"
@@ -745,9 +925,12 @@ function MainStorefront() {
               {/* Category Filter Bar */}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F3EFEA] rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => navigateToCategory('all')}
+                  <a
+                    href="/"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToCategory('all');
+                    }}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedCategory === 'all'
                         ? 'bg-white text-[#1C1917] shadow-xs'
@@ -755,12 +938,15 @@ function MainStorefront() {
                     }`}
                   >
                     Tümü ({CATALOG_PRODUCTS.length})
-                  </button>
+                  </a>
                   {CATEGORIES.map((c) => (
-                    <button
+                    <a
                       key={c.slug}
-                      type="button"
-                      onClick={() => navigateToCategory(c.slug)}
+                      href={`/kategori/${c.slug}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToCategory(c.slug);
+                      }}
                       className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         selectedCategory === c.slug
                           ? 'bg-white text-[#1C1917] shadow-xs'
@@ -768,7 +954,7 @@ function MainStorefront() {
                       }`}
                     >
                       {c.name}
-                    </button>
+                    </a>
                   ))}
                 </div>
 
@@ -939,26 +1125,36 @@ function MainStorefront() {
                     const ekstraKalin = CATALOG_PRODUCTS.find((p) => p.slug === 'ekstra-kalin-yoga-mat') || CATALOG_PRODUCTS[1];
                     return (
                       <>
-                        <div
-                          onClick={() => navigateToProduct(katlanabilir)}
-                          className="h-36 rounded-lg border border-[#1C1917]/10 bg-[#FAF9F7] overflow-hidden cursor-pointer"
+                        <a
+                          href={katlanabilir.canonicalUrl}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateToProduct(katlanabilir);
+                          }}
+                          className="h-36 rounded-lg border border-[#1C1917]/10 bg-[#FAF9F7] overflow-hidden cursor-pointer block"
+                          aria-label={katlanabilir.name}
                         >
                           <ProductPosterImage
                             product={katlanabilir}
                             colorHex={katlanabilir.colors[0]?.hex || '#D3C3AF'}
                             className="w-full h-full"
                           />
-                        </div>
-                        <div
-                          onClick={() => navigateToProduct(ekstraKalin)}
-                          className="h-36 rounded-lg border border-[#1C1917]/10 bg-[#FAF9F7] overflow-hidden cursor-pointer"
+                        </a>
+                        <a
+                          href={ekstraKalin.canonicalUrl}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateToProduct(ekstraKalin);
+                          }}
+                          className="h-36 rounded-lg border border-[#1C1917]/10 bg-[#FAF9F7] overflow-hidden cursor-pointer block"
+                          aria-label={ekstraKalin.name}
                         >
                           <ProductPosterImage
                             product={ekstraKalin}
                             colorHex={ekstraKalin.colors[0]?.hex || '#B4798A'}
                             className="w-full h-full"
                           />
-                        </div>
+                        </a>
                       </>
                     );
                   })()}
@@ -969,7 +1165,19 @@ function MainStorefront() {
             {/* 7. REHBER VE SIK SORULAN SORULAR */}
             <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pb-16 border-t border-[#1C1917]/8 pt-12">
               <div className="max-w-3xl">
-                <p className="text-xs font-medium text-[#31254D]">Rehber ve Sık Sorulan Sorular</p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs font-medium text-[#31254D]">Rehber ve Sık Sorulan Sorular</p>
+                  <a
+                    href="/rehber"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToJournal();
+                    }}
+                    className="text-xs font-semibold text-[#31254D] hover:underline"
+                  >
+                    Ekipman Rehberi (Journal) →
+                  </a>
+                </div>
                 <h2 className="font-display text-3xl font-semibold text-[#1C1917] mt-1 mb-6">
                   Doğru Ekipman Seçimi ve Tedarik Süreci
                 </h2>
@@ -1004,19 +1212,32 @@ function MainStorefront() {
               </p>
             </div>
 
-            <div className="space-y-2 text-xs">
+            <nav aria-label="Kategori Linkleri" className="space-y-2 text-xs">
               <p className="font-semibold text-white mb-2">Kategoriler</p>
               {CATEGORIES.map((c) => (
-                <button
+                <a
                   key={c.slug}
-                  type="button"
-                  onClick={() => navigateToCategory(c.slug)}
+                  href={`/kategori/${c.slug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToCategory(c.slug);
+                  }}
                   className="block text-white/70 hover:text-white cursor-pointer"
                 >
                   {c.name}
-                </button>
+                </a>
               ))}
-            </div>
+              <a
+                href="/rehber"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToJournal();
+                }}
+                className="block text-white/85 hover:text-white pt-1 font-medium"
+              >
+                Rehber &amp; Journal
+              </a>
+            </nav>
 
             <div className="space-y-2 text-xs">
               <p className="font-semibold text-white mb-2">Yasal ve Kurumsal</p>
@@ -1041,7 +1262,7 @@ function MainStorefront() {
               ))}
             </div>
 
-            <div className="space-y-2 text-xs">
+            <div id="iletisim" className="space-y-2 text-xs">
               <p className="font-semibold text-white mb-2">İletişim</p>
               <a
                 href={WHATSAPP_BASE_URL}
@@ -1112,19 +1333,21 @@ function MainStorefront() {
       )}
 
       {/* Interactive Modals & Drawers */}
-      <AuthModal />
-      <AccountDashboardModal onSelectProduct={(p) => navigateToProduct(p)} />
+      <Suspense fallback={null}>
+        <AuthModal />
+        <AccountDashboardModal onSelectProduct={(p) => navigateToProduct(p)} />
+        <Quick3DModal
+          product={quick3D?.product || null}
+          initialColorHex={quick3D?.colorHex || '#31254D'}
+          initialEndShape={quick3D?.endShape || 'rect'}
+          onClose={() => setQuick3D(null)}
+          onOpenDetail={navigateToProduct}
+        />
+        {legalDoc && <LegalModal docType={legalDoc} onClose={() => setLegalDoc(null)} />}
+      </Suspense>
       <CartDrawer />
       <QuoteRequestModal />
       <SourcingRequestModal />
-      <Quick3DModal
-        product={quick3D?.product || null}
-        initialColorHex={quick3D?.colorHex || '#31254D'}
-        initialEndShape={quick3D?.endShape || 'rect'}
-        onClose={() => setQuick3D(null)}
-        onOpenDetail={navigateToProduct}
-      />
-      <LegalModal docType={legalDoc} onClose={() => setLegalDoc(null)} />
       <GeminiAssistantDrawer onSelectProduct={(p) => navigateToProduct(p)} />
     </div>
   );

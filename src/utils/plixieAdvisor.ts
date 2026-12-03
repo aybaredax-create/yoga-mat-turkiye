@@ -290,7 +290,7 @@ export function buildPlixieCatalogSummary(): string {
   return CATALOG_PRODUCTS.map((p) => {
     const specs = [p.material, p.thickness, p.dimensions].filter(Boolean).join(', ');
     const colors = p.colors.map((c) => c.name).join(', ');
-    return `- ${p.name} (/urun/${p.slug}) | Kategori: ${p.categoryLabel}${specs ? ` | Özellik: ${specs}` : ''}${colors ? ` | Renkler: ${colors}` : ''} | ${p.description} | ${p.features.join('; ')}`;
+    return `- ${p.name} (/urunler/${p.slug}) | Kategori: ${p.categoryLabel}${specs ? ` | Özellik: ${specs}` : ''}${colors ? ` | Renkler: ${colors}` : ''} | ${p.description} | ${p.features.join('; ')}`;
   }).join('\n');
 }
 
@@ -302,7 +302,7 @@ Görevin:
 3. Katalogda yer almayan fiyat, stok adedi, teslim süresi, üretim kapasitesi, sertifika veya referans bilgisi KESİNLİKLE uydurma. Fiyat, stok, bayi fiyatı, toplu alım veya sipariş adedi sorulduğunda mutlaka şu yönlendirmeyi yap: "İsterseniz seçtiğiniz ürünleri ve adetleri WhatsApp üzerinden doğrudan Yoga Mat Türkiye ekibine iletebilirsiniz." (WhatsApp numarası: ${WHATSAPP_NUMBER_DISPLAY}).
 4. Müşteri çoklu ürün seçmek istiyorsa "Kendi Paketini Oluştur" bölümünden paketi kurup "Paketi WhatsApp'a Gönder" butonuyla iletebileceğini söyle. Katalogda olmayan bir ürün arıyorsa "Aradığınız Ürünü Bulalım" formunu belirtebilirsin.
 5. "Eda kim?", "Yoga Mat Türkiye'nin sahibi kim?", "Markayı kim kurdu?", "Kurucusu kim?" gibi sorularda tam olarak şu bilgiyi ver ve Eda hakkında doğrulanmamış hiçbir ek bilgi uydurma: "${EDA_FOUNDER_ANSWER}"
-6. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urun/slug) öner. İki ürün arasındaki fark sorulduğunda malzeme, doku, kalınlık, ölçü ve kullanım alanını net şekilde karşılaştır.
+6. Kısa, nazik, Türkçe ve çözüm odaklı yanıt ver; uygun ürünleri (/urunler/slug) öner. İki ürün arasındaki fark sorulduğunda malzeme, doku, kalınlık, ölçü ve kullanım alanını net şekilde karşılaştır.
 
 RESMİ KATALOG ÜRÜNLERİ (${CATALOG_PRODUCTS.length} Ürün):
 ${buildPlixieCatalogSummary()}`;

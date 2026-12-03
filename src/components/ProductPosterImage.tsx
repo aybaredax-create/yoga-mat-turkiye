@@ -6,6 +6,7 @@ interface ProductPosterImageProps {
   product: CatalogProduct;
   colorHex: string;
   endShape?: MatEndShape;
+  alt?: string;
   className?: string;
   instant?: boolean;
 }
@@ -14,6 +15,7 @@ export const ProductPosterImage: React.FC<ProductPosterImageProps> = ({
   product,
   colorHex,
   endShape = 'rect',
+  alt,
   className = '',
   instant = false,
 }) => {
@@ -73,8 +75,11 @@ export const ProductPosterImage: React.FC<ProductPosterImageProps> = ({
       {src ? (
         <img
           src={src}
-          alt={product.altText}
-          loading="lazy"
+          alt={alt || product.altText}
+          width={960}
+          height={720}
+          loading={instant ? 'eager' : 'lazy'}
+          decoding="async"
           referrerPolicy="no-referrer"
           className="w-full h-full object-contain transition-opacity duration-200"
         />

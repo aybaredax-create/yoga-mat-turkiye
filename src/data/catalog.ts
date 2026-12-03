@@ -93,7 +93,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Doğal taşlı, PU kauçuk, mantar, süet, TPE ve özel logolu mat serileri.',
     description:
       'TPE, PVC, NBR, Doğal Kauçuk, PU + Kauçuk, Mantar, Süet ve özel logolu profesyonel yoga matı çözümleri.',
-    seoTitle: 'Yoga Matları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Yoga Matları | Yoga Mat Türkiye',
     metaDescription:
       'Profesyonel stüdyo, otel ve bireysel pratikler için kişiselleştirilebilir yoga matı koleksiyonu.',
   },
@@ -103,7 +103,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Ekstra kalın pilates matları, Pilates Ring ve Anti-Burst fitness topları.',
     description:
       'Yüksek yoğunluklu pilates matları, Pilates Ring ve farklı çaplarda Anti-Burst pilates topları.',
-    seoTitle: 'Pilates Matları ve Ekipmanları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Pilates Matları ve Ekipmanları | Yoga Mat Türkiye',
     metaDescription:
       'Stüdyo ve reformer destekleyici pilates matları, pilates çemberi ve gym ball modelleri.',
   },
@@ -113,7 +113,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Kumaş kalça bantları, Mini Loop, düz bantlar, direnç tüpleri ve 5’li setler.',
     description:
       'Düz direnç bantları, Mini Loop, dokuma Fabric Glute Band, uzun bantlar, tüpler ve 5’li setler.',
-    seoTitle: 'Direnç Bantları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Direnç Bantları | Yoga Mat Türkiye',
     metaDescription:
       'Mobilite, esneme, rehabilitasyon ve kuvvet antrenmanları için profesyonel direnç bandı çeşitleri.',
   },
@@ -123,7 +123,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Soft 1–2 kg dambıllar, silikon bilek ağırlıkları, Balance Pad ve Slider Disc.',
     description:
       'Soft kaplamalı 1 kg & 2 kg dambıllar, el-ayak bilek ağırlıkları, Balance Pad ve Slider Disc.',
-    seoTitle: 'Ağırlık ve Denge Ekipmanları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Ağırlık ve Denge Ekipmanları | Yoga Mat Türkiye',
     metaDescription:
       'Pilates ve tonlama antrenmanları için ergonomik ağırlık ve denge ekipmanları.',
   },
@@ -133,7 +133,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Dokulu Foam Roller, Massage Ball, Peanut Ball ve omurga destekli Yoga Wheel.',
     description:
       'Dokulu Foam Roller, Massage Ball, Peanut Ball ve omurga destekleyici Yoga Wheel modelleri.',
-    seoTitle: 'Masaj ve Recovery Ekipmanları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Masaj ve Recovery Ekipmanları | Yoga Mat Türkiye',
     metaDescription:
       'Antrenman öncesi ve sonrası kas gevşetme ve toparlanma için recovery ekipmanları.',
   },
@@ -143,7 +143,7 @@ export const CATEGORIES: ProductCategoryInfo[] = [
     shortDesc: 'Pamuk yoga kemerleri, çok bölmeli mat çantaları ve kaymaz pilates çorapları.',
     description:
       'Yoga kemerleri, çok bölmeli mat taşıma çantaları ve silikon kaymaz tabanlı pilates çorapları.',
-    seoTitle: 'Yoga Taşıma ve Aksesuarları | Yoga Mat Türkiye by Eda',
+    seoTitle: 'Yoga Taşıma ve Aksesuarları | Yoga Mat Türkiye',
     metaDescription:
       'Yoga ve pilates pratiğini tamamlayan taşıma çantası, yoga strap ve pilates çorapları.',
   },
@@ -209,7 +209,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Yılbaşına Özel Ekoseli Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Oval ve dikdörtgen uç seçenekli, sezon hediyesi ve kurumsal seçkiler için özel ekoseli yoga matı.',
-    canonicalUrl: '/urun/yilbasina-ozel-ekoseli-yoga-mat',
+    canonicalUrl: '/urunler/yilbasina-ozel-ekoseli-yoga-mat',
   },
   {
     id: 'ymt-01',
@@ -242,7 +242,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Doğal Taşlı Yoga Matı | Yoga Mat Türkiye',
     metaDescription:
       'Mineral dokulu, yüksek zemin dengesi sunan Doğal Taşlı Yoga Matı.',
-    canonicalUrl: '/urun/dogal-tasli-yoga-mati',
+    canonicalUrl: '/urunler/dogal-tasli-yoga-mati',
   },
   {
     id: 'ymt-02',
@@ -276,7 +276,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Profesyonel Kaymaz Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Yoğun pratikler için lazer hizalamalı Profesyonel Kaymaz Yoga Mat.',
-    canonicalUrl: '/urun/profesyonel-kaymaz-yoga-mat',
+    canonicalUrl: '/urunler/profesyonel-kaymaz-yoga-mat',
   },
   {
     id: 'ymt-03',
@@ -309,7 +309,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Ekstra Kalın Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Diz ve eklem dostu 8-12 mm Ekstra Kalın Yoga Mat.',
-    canonicalUrl: '/urun/ekstra-kalin-yoga-mat',
+    canonicalUrl: '/urunler/ekstra-kalin-yoga-mat',
   },
   {
     id: 'ymt-04',
@@ -342,7 +342,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'İnce Seyahat Yoga Matı | Yoga Mat Türkiye',
     metaDescription:
       'Hafif ve ince yapılı Seyahat Yoga Matı.',
-    canonicalUrl: '/urun/ince-seyahat-yoga-mat',
+    canonicalUrl: '/urunler/ince-seyahat-yoga-mat',
   },
   {
     id: 'ymt-05',
@@ -375,7 +375,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Katlanabilir Yoga Matı | Yoga Mat Türkiye',
     metaDescription:
       'Çantaya sığan akordeon formlu Katlanabilir Yoga Matı.',
-    canonicalUrl: '/urun/katlanabilir-yoga-mat',
+    canonicalUrl: '/urunler/katlanabilir-yoga-mat',
   },
   {
     id: 'ymt-06',
@@ -408,7 +408,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Baskılı Özel Tasarım Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Tam yüzey özel desen baskılı profesyonel yoga matı.',
-    canonicalUrl: '/urun/baskili-ozel-tasarim-yoga-mat',
+    canonicalUrl: '/urunler/baskili-ozel-tasarim-yoga-mat',
   },
   {
     id: 'ymt-07',
@@ -442,7 +442,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Özel Logolu Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Kurumsal markalama ve stüdyolar için Özel Logolu Yoga Mat üretimi.',
-    canonicalUrl: '/urun/ozel-logolu-yoga-mat',
+    canonicalUrl: '/urunler/ozel-logolu-yoga-mat',
   },
   {
     id: 'ymt-08',
@@ -475,7 +475,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Extra Long Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Uzun boylu kullanıcılar ve geniş alan arayanlar için 200-220 cm Extra Long Yoga Mat.',
-    canonicalUrl: '/urun/extra-long-yoga-mat',
+    canonicalUrl: '/urunler/extra-long-yoga-mat',
   },
   {
     id: 'ymt-09',
@@ -508,7 +508,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'TPE Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Hafif ve çevre dostu TPE Yoga Mat.',
-    canonicalUrl: '/urun/tpe-yoga-mat',
+    canonicalUrl: '/urunler/tpe-yoga-mat',
   },
   {
     id: 'ymt-10',
@@ -541,7 +541,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'PVC Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Kolay temizlenen uzun ömürlü stüdyo tipi PVC Yoga Mat.',
-    canonicalUrl: '/urun/pvc-yoga-mat',
+    canonicalUrl: '/urunler/pvc-yoga-mat',
   },
   {
     id: 'ymt-11',
@@ -574,7 +574,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Doğal Kauçuk Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       '%100 doğal kauçuk taban ve üstün kaymazlık sunan Doğal Kauçuk Yoga Mat.',
-    canonicalUrl: '/urun/dogal-kaucuk-yoga-mat',
+    canonicalUrl: '/urunler/dogal-kaucuk-yoga-mat',
   },
   {
     id: 'ymt-12',
@@ -608,7 +608,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'PU + Kauçuk Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Terledikçe bile tutuşunu koruyan PU + Kauçuk Yoga Mat.',
-    canonicalUrl: '/urun/pu-kaucuk-yoga-mat',
+    canonicalUrl: '/urunler/pu-kaucuk-yoga-mat',
   },
   {
     id: 'ymt-13',
@@ -641,7 +641,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'NBR Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Maksimum darbe emici konfora sahip ekstra kalın NBR Yoga Mat.',
-    canonicalUrl: '/urun/nbr-yoga-mat',
+    canonicalUrl: '/urunler/nbr-yoga-mat',
   },
   {
     id: 'ymt-14',
@@ -673,7 +673,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Cork Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Terledikçe tutuşu artan sürdürülebilir Cork Mantar Yoga Mat.',
-    canonicalUrl: '/urun/cork-yoga-mat',
+    canonicalUrl: '/urunler/cork-yoga-mat',
   },
   {
     id: 'ymt-15',
@@ -706,7 +706,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Süet Yoga Mat | Yoga Mat Türkiye',
     metaDescription:
       'Kadifemsi mikrofiber süet üst yüzeyli ve kauçuk tabanlı Yoga Mat.',
-    canonicalUrl: '/urun/suet-suede-yoga-mat',
+    canonicalUrl: '/urunler/suet-suede-yoga-mat',
   },
   {
     id: 'ymt-16',
@@ -739,7 +739,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Pilates Matı | Yoga Mat Türkiye',
     metaDescription:
       'Omurga ve bel destekli 10-15 mm Pilates Matı.',
-    canonicalUrl: '/urun/pilates-mati',
+    canonicalUrl: '/urunler/pilates-mati',
   },
   {
     id: 'ymt-17',
@@ -772,7 +772,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Stüdyo Tipi Pilates Matı | Yoga Mat Türkiye',
     metaDescription:
       'Grup dersleri ve stüdyolar için 15-20 mm kalınlığında profesyonel pilates matı.',
-    canonicalUrl: '/urun/studyo-tipi-pilates-mati',
+    canonicalUrl: '/urunler/studyo-tipi-pilates-mati',
   },
   {
     id: 'ymt-18',
@@ -804,7 +804,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Pilates Ring (Pilates Çemberi) | Yoga Mat Türkiye',
     metaDescription:
       'İç-dış bacak ve üst vücut sıkılaştırma için ergonomik Pilates Ring.',
-    canonicalUrl: '/urun/pilates-ring',
+    canonicalUrl: '/urunler/pilates-ring',
   },
   {
     id: 'ymt-19',
@@ -835,7 +835,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Mini Pilates Ball (20 cm) | Yoga Mat Türkiye',
     metaDescription:
       'Core ve pelvik denge çalışmaları için 20 cm Mini Pilates Topu.',
-    canonicalUrl: '/urun/mini-pilates-ball-20-cm',
+    canonicalUrl: '/urunler/mini-pilates-ball-20-cm',
   },
   {
     id: 'ymt-20',
@@ -866,7 +866,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Mini Pilates Ball (25 cm) | Yoga Mat Türkiye',
     metaDescription:
       'Bel desteği ve core çalışmaları için 25 cm Mini Pilates Topu.',
-    canonicalUrl: '/urun/mini-pilates-ball-25-cm',
+    canonicalUrl: '/urunler/mini-pilates-ball-25-cm',
   },
   {
     id: 'ymt-21',
@@ -897,7 +897,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: '55 cm Gym Ball | Yoga Mat Türkiye',
     metaDescription:
       'Denge ve pilates antrenmanları için 55 cm Anti-Burst Gym Ball.',
-    canonicalUrl: '/urun/gym-ball-55-cm',
+    canonicalUrl: '/urunler/gym-ball-55-cm',
   },
   {
     id: 'ymt-22',
@@ -928,7 +928,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: '65 cm Gym Ball | Yoga Mat Türkiye',
     metaDescription:
       'Stüdyo standartlarına uygun 65 cm Anti-Burst Gym Ball.',
-    canonicalUrl: '/urun/gym-ball-65-cm',
+    canonicalUrl: '/urunler/gym-ball-65-cm',
   },
   {
     id: 'ymt-23',
@@ -959,7 +959,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: '75 cm Gym Ball | Yoga Mat Türkiye',
     metaDescription:
       'Ekstra geniş hacimli 75 cm Anti-Burst Gym Ball.',
-    canonicalUrl: '/urun/gym-ball-75-cm',
+    canonicalUrl: '/urunler/gym-ball-75-cm',
   },
   {
     id: 'ymt-24',
@@ -990,7 +990,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Flat Resistance Band | Yoga Mat Türkiye',
     metaDescription:
       'Esneme ve mobilite için hafif düz pilates direnç bandı.',
-    canonicalUrl: '/urun/flat-resistance-band',
+    canonicalUrl: '/urunler/flat-resistance-band',
   },
   {
     id: 'ymt-25',
@@ -1021,7 +1021,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Mini Loop Band | Yoga Mat Türkiye',
     metaDescription:
       'Kalça ve bacak aktivasyonu için Mini Loop Direnç Bandı.',
-    canonicalUrl: '/urun/mini-loop-band',
+    canonicalUrl: '/urunler/mini-loop-band',
   },
   {
     id: 'ymt-26',
@@ -1053,7 +1053,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Fabric Glute Band (Kumaş Kalça Bandı) | Yoga Mat Türkiye',
     metaDescription:
       'Kıvrılmayan dokuma kumaşlı Fabric Glute Band.',
-    canonicalUrl: '/urun/kumas-kalca-bandi',
+    canonicalUrl: '/urunler/kumas-kalca-bandi',
   },
   {
     id: 'ymt-27',
@@ -1084,7 +1084,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Long Resistance Band | Yoga Mat Türkiye',
     metaDescription:
       'Tüm vücut kuvvet ve esneme antrenmanları için Long Resistance Band.',
-    canonicalUrl: '/urun/long-resistance-band',
+    canonicalUrl: '/urunler/long-resistance-band',
   },
   {
     id: 'ymt-28',
@@ -1115,7 +1115,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Resistance Tube | Yoga Mat Türkiye',
     metaDescription:
       'Tutma saplı ergonomik Resistance Tube direnç bandı.',
-    canonicalUrl: '/urun/resistance-tube',
+    canonicalUrl: '/urunler/resistance-tube',
   },
   {
     id: 'ymt-29',
@@ -1146,7 +1146,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: "5'li Band Set | Yoga Mat Türkiye",
     metaDescription:
       '5 farklı direnç kademesi sunan eksiksiz mini loop band seti.',
-    canonicalUrl: '/urun/5li-band-set',
+    canonicalUrl: '/urunler/5li-band-set',
   },
   {
     id: 'ymt-30',
@@ -1177,7 +1177,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: '1 kg Dumbbell | Yoga Mat Türkiye',
     metaDescription:
       'Pilates ve barre çalışmaları için 1 kg soft kaplamalı dambıl çifti.',
-    canonicalUrl: '/urun/1-kg-dumbbell',
+    canonicalUrl: '/urunler/1-kg-dumbbell',
   },
   {
     id: 'ymt-31',
@@ -1208,7 +1208,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: '2 kg Dumbbell | Yoga Mat Türkiye',
     metaDescription:
       'Tonlama ve kuvvet antrenmanları için 2 kg soft kaplamalı dambıl çifti.',
-    canonicalUrl: '/urun/2-kg-dumbbell',
+    canonicalUrl: '/urunler/2-kg-dumbbell',
   },
   {
     id: 'ymt-32',
@@ -1240,7 +1240,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Wrist Weight (Bilek Ağırlığı) | Yoga Mat Türkiye',
     metaDescription:
       'Segmentli silikon yapılı ayarlanabilir Wrist Weight bilek ağırlığı.',
-    canonicalUrl: '/urun/wrist-weight',
+    canonicalUrl: '/urunler/wrist-weight',
   },
   {
     id: 'ymt-33',
@@ -1271,7 +1271,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Ankle Weight (Ayak Bileği Ağırlığı) | Yoga Mat Türkiye',
     metaDescription:
       'Alt vücut ve pilates çalışmaları için konforlu Ankle Weight.',
-    canonicalUrl: '/urun/ankle-weight',
+    canonicalUrl: '/urunler/ankle-weight',
   },
   {
     id: 'ymt-34',
@@ -1302,7 +1302,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Foam Roller (Masaj Rulosu) | Yoga Mat Türkiye',
     metaDescription:
       'Kas gevşetme ve toparlanma için dokulu EVA Foam Roller.',
-    canonicalUrl: '/urun/foam-roller',
+    canonicalUrl: '/urunler/foam-roller',
   },
   {
     id: 'ymt-35',
@@ -1333,7 +1333,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Massage Ball (Masaj Topu) | Yoga Mat Türkiye',
     metaDescription:
       'Bölgesel kas rahatlaması için tetik nokta Masaj Topu.',
-    canonicalUrl: '/urun/massage-ball',
+    canonicalUrl: '/urunler/massage-ball',
   },
   {
     id: 'ymt-36',
@@ -1364,7 +1364,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Peanut Ball (Fıstık Topu) | Yoga Mat Türkiye',
     metaDescription:
       'Omurga çevresi ve sırt kasları için çift küreli Peanut Ball.',
-    canonicalUrl: '/urun/peanut-ball',
+    canonicalUrl: '/urunler/peanut-ball',
   },
   {
     id: 'ymt-37',
@@ -1395,7 +1395,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Yoga Wheel (Yoga Çemberi) | Yoga Mat Türkiye',
     metaDescription:
       'Backbend ve omurga mobilitesi için güvenli Yoga Wheel.',
-    canonicalUrl: '/urun/yoga-wheel',
+    canonicalUrl: '/urunler/yoga-wheel',
   },
   {
     id: 'ymt-38',
@@ -1426,7 +1426,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Yoga Strap (Yoga Kemeri) | Yoga Mat Türkiye',
     metaDescription:
       'Ayarlanabilir metal D-halkalı pamuk Yoga Kemeri.',
-    canonicalUrl: '/urun/yoga-strap',
+    canonicalUrl: '/urunler/yoga-strap',
   },
   {
     id: 'ymt-39',
@@ -1457,7 +1457,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Yoga Mat Bag (Yoga Mat Çantası) | Yoga Mat Türkiye',
     metaDescription:
       'Mat ve ekipmanlarınız için çok bölmeli şık Yoga Mat Çantası.',
-    canonicalUrl: '/urun/yoga-mat-bag',
+    canonicalUrl: '/urunler/yoga-mat-bag',
   },
   {
     id: 'ymt-40',
@@ -1488,7 +1488,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Slider Disc (Kayan Disk) | Yoga Mat Türkiye',
     metaDescription:
       'Halı ve sert zemin uyumlu çift taraflı Slider Disc.',
-    canonicalUrl: '/urun/slider-disc',
+    canonicalUrl: '/urunler/slider-disc',
   },
   {
     id: 'ymt-41',
@@ -1519,7 +1519,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Balance Pad (Denge Pedi) | Yoga Mat Türkiye',
     metaDescription:
       'Denge, koordinasyon ve rehabilitasyon için TPE Balance Pad.',
-    canonicalUrl: '/urun/balance-pad',
+    canonicalUrl: '/urunler/balance-pad',
   },
   {
     id: 'ymt-42',
@@ -1551,7 +1551,7 @@ const RAW_CATALOG_PRODUCTS: Omit<CatalogProduct, 'interactionLabel'>[] = [
     seoTitle: 'Pilates Socks (Pilates Çorabı) | Yoga Mat Türkiye',
     metaDescription:
       'Reformer ve mat pilates için silikon kaymaz tabanlı Pilates Çorabı.',
-    canonicalUrl: '/urun/pilates-socks',
+    canonicalUrl: '/urunler/pilates-socks',
   },
 ];
 

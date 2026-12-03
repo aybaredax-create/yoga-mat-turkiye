@@ -6,6 +6,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { CATALOG_PRODUCTS, CATEGORIES } from './src/data/catalog.ts';
+import { JOURNAL_ARTICLES } from './src/data/journal.ts';
 import {
   buildPlixieSystemInstruction,
   buildVerifiedPlixieReply,
@@ -15,6 +16,7 @@ import {
   sendQuoteEmailNotification,
   validateLogoAttachment,
 } from './src/server/quoteEmailService.ts';
+import { buildRobotsTxt, buildSitemapXml } from './src/server/seoFiles.ts';
 
 dotenv.config();
 
@@ -399,26 +401,13 @@ async function startServer() {
     return host ? `${req.protocol}://${host}` : '';
   };
 
-  // SEO Infrastructure: robots.txt & sitemap.xml
-  app.get('/robots.txt', (req, res) => {
-    const base = getRequestBaseUrl(req);
-    const sitemapLine = base ? `\nSitemap: ${base}/sitemap.xml\n` : '\n';
-    res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /api/${sitemapLine}`
-    );
+  // SEO Infrastructure: canonical robots.txt & dynamic sitemap.xml
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain; charset=utf-8').send(buildRobotsTxt());
   });
 
-  app.get('/sitemap.xml', (req, res) => {
-    const base = getRequestBaseUrl(req);
-    const urls = [
-      `${base}/`,
-      ...CATEGORIES.map((c) => `${base}/kategori/${c.slug}`),
-      ...CATALOG_PRODUCTS.map((p) => `${base}/urun/${p.slug}`),
-    ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`)
-      .join('\n')}\n</urlset>`;
-    res.type('application/xml').send(xml);
+  app.get('/sitemap.xml', (_req, res) => {
+    res.type('application/xml; charset=utf-8').send(buildSitemapXml());
   });
 
   app.get('/api/health', (_req, res) => {
@@ -1262,9 +1251,30 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const isKnownSpaRoute = (reqPath: string): boolean => {
+      const clean = reqPath.replace(/^\/(tr)(?:\/|$)/i, '/').replace(/\/+$/, '') || '/';
+      if (clean === '/' || clean === '/rehber') return true;
+      if (clean.startsWith('/urunler/') || clean.startsWith('/urun/')) {
+        const slug = clean.replace(/^\/urunler?\//, '');
+        return CATALOG_PRODUCTS.some((p) => p.slug === slug);
+      }
+      if (clean.startsWith('/kategori/')) {
+        const slug = clean.replace('/kategori/', '');
+        return CATEGORIES.some((c) => c.slug === slug);
+      }
+      if (clean.startsWith('/rehber/')) {
+        const slug = clean.replace('/rehber/', '');
+        return JOURNAL_ARTICLES.some((a) => a.slug === slug);
+      }
+      return false;
+    };
+
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
+      if (!isKnownSpaRoute(req.path)) {
+        res.status(404);
+      }
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

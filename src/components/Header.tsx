@@ -77,14 +77,17 @@ export const Header: React.FC<HeaderProps> = ({ onNavigateHome, onFocusSearch })
         {/* Zone 2: Single-Line Nav Links */}
         <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#57534E]" aria-label="Ana Menü">
           {navItems.map((item) => (
-            <button
+            <a
               key={item.anchor}
-              type="button"
-              onClick={() => onNavigateHome(item.anchor)}
+              href={`/#${item.anchor}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateHome(item.anchor);
+              }}
               className="hover:text-[#1C1917] transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b border-transparent hover:border-[#31254D]"
             >
               {item.label}
-            </button>
+            </a>
           ))}
         </nav>
 
@@ -157,17 +160,18 @@ export const Header: React.FC<HeaderProps> = ({ onNavigateHome, onFocusSearch })
       {mobileOpen && (
         <div className="lg:hidden border-t border-[#1C1917]/10 bg-[#FAF8F5] px-4 py-4 space-y-2">
           {navItems.map((item) => (
-            <button
+            <a
               key={item.anchor}
-              type="button"
-              onClick={() => {
+              href={`/#${item.anchor}`}
+              onClick={(e) => {
+                e.preventDefault();
                 setMobileOpen(false);
                 onNavigateHome(item.anchor);
               }}
               className="block w-full text-left py-2.5 px-3 text-sm font-medium text-[#1C1917] hover:bg-[#F3EFEA] rounded-lg"
             >
               {item.label}
-            </button>
+            </a>
           ))}
           <div className="pt-2 border-t border-[#1C1917]/10">
             <button
